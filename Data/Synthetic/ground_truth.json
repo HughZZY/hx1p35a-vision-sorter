@@ -1,0 +1,230 @@
+{
+  "image_size": [
+    900,
+    700
+  ],
+  "objects": [
+    {
+      "file": "red_rectangle.png",
+      "color": "red",
+      "shape": "rectangle",
+      "points": [
+        [
+          70,
+          55
+        ],
+        [
+          220,
+          155
+        ]
+      ],
+      "bbox": [
+        70,
+        55,
+        151,
+        101
+      ],
+      "centroid": [
+        145,
+        105
+      ]
+    },
+    {
+      "file": "green_rectangle.png",
+      "color": "green",
+      "shape": "rectangle",
+      "points": [
+        [
+          375,
+          55
+        ],
+        [
+          525,
+          155
+        ]
+      ],
+      "bbox": [
+        375,
+        55,
+        151,
+        101
+      ],
+      "centroid": [
+        450,
+        105
+      ]
+    },
+    {
+      "file": "blue_rectangle.png",
+      "color": "blue",
+      "shape": "rectangle",
+      "points": [
+        [
+          680,
+          55
+        ],
+        [
+          830,
+          155
+        ]
+      ],
+      "bbox": [
+        680,
+        55,
+        151,
+        101
+      ],
+      "centroid": [
+        755,
+        105
+      ]
+    },
+    {
+      "file": "red_triangle.png",
+      "color": "red",
+      "shape": "triangle",
+      "points": [
+        [
+          145,
+          265
+        ],
+        [
+          65,
+          410
+        ],
+        [
+          225,
+          410
+        ]
+      ],
+      "bbox": [
+        65,
+        265,
+        161,
+        146
+      ],
+      "centroid": [
+        145,
+        362
+      ]
+    },
+    {
+      "file": "green_triangle.png",
+      "color": "green",
+      "shape": "triangle",
+      "points": [
+        [
+          450,
+          265
+        ],
+        [
+          370,
+          410
+        ],
+        [
+          530,
+          410
+        ]
+      ],
+      "bbox": [
+        370,
+        265,
+        161,
+        146
+      ],
+      "centroid": [
+        450,
+        362
+      ]
+    },
+    {
+      "file": "blue_triangle.png",
+      "color": "blue",
+      "shape": "triangle",
+      "points": [
+        [
+          755,
+          265
+        ],
+        [
+          675,
+          410
+        ],
+        [
+          835,
+          410
+        ]
+      ],
+      "bbox": [
+        675,
+        265,
+        161,
+        146
+      ],
+      "centroid": [
+        755,
+        362
+      ]
+    },
+    {
+      "file": "red_circle.png",
+      "color": "red",
+      "shape": "circle",
+      "center": [
+        145,
+        585
+      ],
+      "radius": 65,
+      "bbox": [
+        80,
+        520,
+        131,
+        131
+      ],
+      "centroid": [
+        145,
+        585
+      ]
+    },
+    {
+      "file": "green_circle.png",
+      "color": "green",
+      "shape": "circle",
+      "center": [
+        450,
+        585
+      ],
+      "radius": 65,
+      "bbox": [
+        385,
+        520,
+        131,
+        131
+      ],
+      "centroid": [
+        450,
+        585
+      ]
+    },
+    {
+      "file": "blue_circle.png",
+      "color": "blue",
+      "shape": "circle",
+      "center": [
+        755,
+        585
+      ],
+      "radius": 65,
+      "bbox": [
+        690,
+        520,
+        131,
+        131
+      ],
+      "centroid": [
+        755,
+        585
+      ]
+    }
+  ]
+}

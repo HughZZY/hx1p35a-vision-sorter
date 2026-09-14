@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# ModelSim / Questa
+work/
+transcript
+vsim.wlf
+*.vstf
+wlf/
+
+# TangDynasty
+.td_cache/
+*_fundb/
+*.prj.tmp
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+
+# Local secrets
+.env
+*.local
