@@ -1,9 +1,10 @@
+import argparse
 import json
 from pathlib import Path
 
 import cv2
 
-from vision_reference import VisionReference
+from vision_reference import COLOR_SPACES, VisionReference
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,10 +29,14 @@ def check_detection(detection, expected):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Validate the reference model")
+    parser.add_argument("--color-space", choices=COLOR_SPACES, default="hsv")
+    args = parser.parse_args()
+
     RESULT_DIR.mkdir(parents=True, exist_ok=True)
     with open(DATA_DIR / "ground_truth.json", encoding="utf-8") as source:
         manifest = json.load(source)
-    model = VisionReference(min_area=500)
+    model = VisionReference(min_area=500, color_space=args.color_space)
     cases = []
 
     for expected in manifest["objects"]:
@@ -59,6 +64,7 @@ def main():
 
     report = {
         "tolerance_pixels": 2,
+        "color_space": args.color_space,
         "single_object_cases": cases,
         "combined_object_count": len(detections),
         "combined_checks": combined_checks,

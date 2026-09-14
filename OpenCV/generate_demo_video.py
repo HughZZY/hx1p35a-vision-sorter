@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -11,6 +12,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "Data" / "Demo" / "conveyor_demo_raw.mp4"
+LIGHTING_OUTPUT = ROOT / "Data" / "Demo" / "conveyor_demo_lighting_raw.mp4"
 
 FRAME_SIZE = (1280, 720)
 BELT_LEFT = 220
@@ -74,6 +76,10 @@ def build_objects(fps):
         SimObject(second(40), 600, "red", "circle"),
         SimObject(second(43), 680, "green", "triangle"),
         SimObject(second(46), 630, "blue", "rectangle"),
+        # Two workpieces of the same color pressed together: they reach the
+        # camera as a single blob and must be split back into two objects.
+        SimObject(second(30), 560, "red", "rectangle"),
+        SimObject(second(30), 710, "red", "rectangle"),
         SimObject(
             second(46),
             790,
@@ -95,14 +101,46 @@ def draw_belt(frame, frame_index):
         cv2.line(frame, (BELT_LEFT + 8, y), (BELT_RIGHT - 8, y), (195, 195, 195), 1)
 
 
+def apply_lighting(frame, index, total):
+    """Slow exposure drift, colour-temperature drift and a left-to-right falloff.
+
+    Used to build a clip that is deliberately hard for a fixed colour
+    threshold, so the auto exposure / white balance correction has something to
+    repair.
+    """
+    phase = index / float(max(1, total))
+    exposure = 0.50 + 0.28 * math.sin(2.0 * math.pi * (phase * 1.5 + 0.15))
+    warmth = 1.10 + 0.22 * math.sin(2.0 * math.pi * phase * 0.7)
+    tint = np.array([1.0 / warmth, 1.0, warmth], dtype=np.float32)
+    falloff = np.linspace(1.0, 0.55, frame.shape[1], dtype=np.float32)
+    out = (
+        frame.astype(np.float32)
+        * tint[None, None, :]
+        * falloff[None, :, None]
+        * exposure
+    )
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", default=str(DEFAULT_OUTPUT))
+    parser.add_argument("--output")
     parser.add_argument("--seconds", type=int, default=60)
     parser.add_argument("--fps", type=int, default=20)
+    parser.add_argument(
+        "--lighting",
+        choices=("none", "degraded"),
+        default="none",
+        help="degraded bakes in exposure/cast/falloff drift for AWB/AE testing",
+    )
     args = parser.parse_args()
 
-    output = Path(args.output)
+    if args.output:
+        output = Path(args.output)
+    elif args.lighting == "degraded":
+        output = LIGHTING_OUTPUT
+    else:
+        output = DEFAULT_OUTPUT
     output.parent.mkdir(parents=True, exist_ok=True)
     width, height = FRAME_SIZE
     writer = cv2.VideoWriter(
@@ -121,7 +159,10 @@ def main():
             if center is None or center[1] < -120 or center[1] > height + 120:
                 continue
             draw_object(frame, item, center)
-        writer.write(frame)
+        if args.lighting == "degraded":
+            writer.write(apply_lighting(frame, frame_index, total_frames))
+        else:
+            writer.write(frame)
     writer.release()
 
     manifest = {
@@ -129,10 +170,12 @@ def main():
         "fps": args.fps,
         "resolution": [width, height],
         "belt": {"left": BELT_LEFT, "right": BELT_RIGHT},
+        "lighting": args.lighting,
         "scenarios": [
             "normal colored shapes and crossing count",
             "left and right boundary violations",
             "two objects too close",
+            "two same-color objects touching",
             "tilted rectangle and triangle",
             "stationary object jam",
         ],

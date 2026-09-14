@@ -1,7 +1,46 @@
 """Lightweight centroid tracker and inspection rules for the PC demo."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import hypot
+
+
+EVENT_NAMES = (
+    "OUT_LEFT",
+    "OUT_RIGHT",
+    "TOO_CLOSE",
+    "TILTED",
+    "TILTED_RECTANGLE",
+    "TILTED_TRIANGLE",
+    "JAM",
+    "MERGED",
+)
+
+
+@dataclass
+class StreakGate:
+    """Confirm a state after N hits in a row and drop it after M misses.
+
+    Keeps single-frame noise from flickering the OSD and the alarm outputs.
+    """
+
+    on_frames: int = 3
+    off_frames: int = 3
+    hits: int = 0
+    misses: int = 0
+    active: bool = False
+
+    def update(self, present):
+        if present:
+            self.hits += 1
+            self.misses = 0
+            if self.hits >= max(1, self.on_frames):
+                self.active = True
+        else:
+            self.misses += 1
+            self.hits = 0
+            if self.misses >= max(1, self.off_frames):
+                self.active = False
+        return self.active
 
 
 @dataclass
@@ -13,6 +52,20 @@ class Track:
     missed: int = 0
     counted: bool = False
     stationary_frames: int = 0
+    gates: dict = field(default_factory=dict)
+    warnings: set = field(default_factory=set)
+
+    def gate(self, name, on_frames, off_frames):
+        if name not in self.gates:
+            self.gates[name] = StreakGate(on_frames, off_frames)
+        return self.gates[name]
+
+
+def edge_gap(first, second):
+    """Shortest distance between two bounding boxes, 0 when they overlap."""
+    dx = max(0.0, max(first.x - (second.x + second.w), second.x - (first.x + first.w)))
+    dy = max(0.0, max(first.y - (second.y + second.h), second.y - (first.y + first.h)))
+    return hypot(dx, dy)
 
 
 class InspectionTracker:
@@ -21,11 +74,13 @@ class InspectionTracker:
         count_line_y=555,
         safe_left=315,
         safe_right=965,
-        min_gap=145,
+        min_gap=40,
         tilt_limit=12.0,
         max_match_distance=110,
         max_missed=12,
         jam_frames=40,
+        event_on_frames=3,
+        event_off_frames=3,
     ):
         self.count_line_y = int(count_line_y)
         self.safe_left = int(safe_left)
@@ -35,6 +90,8 @@ class InspectionTracker:
         self.max_match_distance = float(max_match_distance)
         self.max_missed = int(max_missed)
         self.jam_frames = int(jam_frames)
+        self.event_on_frames = int(event_on_frames)
+        self.event_off_frames = int(event_off_frames)
         self.reset()
 
     def reset(self):
@@ -116,25 +173,35 @@ class InspectionTracker:
         return visible, events
 
     def _events(self, visible):
-        events = set()
+        raw = {track.track_id: set() for track in visible}
         for track in visible:
             detection = track.detection
             if detection.cx < self.safe_left:
-                events.add("OUT_LEFT")
+                raw[track.track_id].add("OUT_LEFT")
             if detection.cx > self.safe_right:
-                events.add("OUT_RIGHT")
+                raw[track.track_id].add("OUT_RIGHT")
             if detection.shape in ("rectangle", "triangle") and detection.angle > self.tilt_limit:
-                events.add("TILTED")
-                events.add(f"TILTED_{detection.shape.upper()}")
+                raw[track.track_id].add("TILTED")
+                raw[track.track_id].add(f"TILTED_{detection.shape.upper()}")
             if track.stationary_frames >= self.jam_frames:
-                events.add("JAM")
+                raw[track.track_id].add("JAM")
+            if getattr(detection, "merged", False):
+                raw[track.track_id].add("MERGED")
 
         for index, first in enumerate(visible):
             for second in visible[index + 1:]:
-                distance = hypot(
-                    first.detection.cx - second.detection.cx,
-                    first.detection.cy - second.detection.cy,
-                )
-                if distance < self.min_gap:
-                    events.add("TOO_CLOSE")
+                if edge_gap(first.detection, second.detection) < self.min_gap:
+                    raw[first.track_id].add("TOO_CLOSE")
+                    raw[second.track_id].add("TOO_CLOSE")
+
+        events = set()
+        for track in visible:
+            track.warnings = {
+                name
+                for name in EVENT_NAMES
+                if track.gate(
+                    name, self.event_on_frames, self.event_off_frames
+                ).update(name in raw[track.track_id])
+            }
+            events |= track.warnings
         return events

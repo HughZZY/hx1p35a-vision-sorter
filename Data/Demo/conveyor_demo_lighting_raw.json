@@ -1,0 +1,21 @@
+{
+  "duration_seconds": 60,
+  "fps": 20,
+  "resolution": [
+    1280,
+    720
+  ],
+  "belt": {
+    "left": 220,
+    "right": 1060
+  },
+  "lighting": "degraded",
+  "scenarios": [
+    "normal colored shapes and crossing count",
+    "left and right boundary violations",
+    "two objects too close",
+    "two same-color objects touching",
+    "tilted rectangle and triangle",
+    "stationary object jam"
+  ]
+}

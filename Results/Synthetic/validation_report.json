@@ -1,5 +1,6 @@
 {
   "tolerance_pixels": 2,
+  "color_space": "hsv",
   "single_object_cases": [
     {
       "case": "red_rectangle.png",

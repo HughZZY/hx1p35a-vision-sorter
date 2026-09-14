@@ -13,6 +13,7 @@
     "normal colored shapes and crossing count",
     "left and right boundary violations",
     "two objects too close",
+    "two same-color objects touching",
     "tilted rectangle and triangle",
     "stationary object jam"
   ]
