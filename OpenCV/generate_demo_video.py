@@ -101,8 +101,8 @@ def draw_belt(frame, frame_index):
     cv2.rectangle(frame, (BELT_LEFT, 0), (BELT_RIGHT, 719), belt_color, -1)
     cv2.line(frame, (BELT_LEFT, 0), (BELT_LEFT, 719), edge_color, 4)
     cv2.line(frame, (BELT_RIGHT, 0), (BELT_RIGHT, 719), edge_color, 4)
-    offset = (frame_index * 4) % 80
-    for y in range(-80 + offset, 720, 80):
+    # Keep the belt texture stationary so frame difference highlights workpieces.
+    for y in range(-80, 720, 80):
         cv2.line(frame, (BELT_LEFT + 8, y), (BELT_RIGHT - 8, y), stripe_color, 1)
 
 

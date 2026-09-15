@@ -31,7 +31,7 @@ MODE_DESCRIPTIONS = [
     "灰度阈值二值化，白色为工件",
     "颜色分割掩膜，按红/绿/蓝分离",
     "Sobel |Gx|+|Gy| 过阈值",
-    "当前帧与上一帧差分，白色为运动区域",
+    "当前帧与上一帧的灰度差，白色为像素变化区域",
     "显示分类、跟踪与异常判断",
 ]
 COLOR_LABELS = {"red": "红色", "green": "绿色", "blue": "蓝色", "gray": "灰度"}
@@ -293,7 +293,10 @@ class DemoApp:
         if self.mode == "EDGE":
             return f"Sobel阈值：{self.edge_threshold}   |Gx|+|Gy|  边界clamp"
         if self.mode == "MOTION":
-            return f"帧差阈值：{self.motion_threshold}   ROI X={BELT_ROI[0]}~{BELT_ROI[2]}"
+            return (
+                f"帧差阈值：{self.motion_threshold}   ROI X={BELT_ROI[0]}~{BELT_ROI[2]}"
+                "   白色=像素变化，不等于目标框"
+            )
         if self.mode == "COLOR":
             return f"颜色判据：{self.detector.color_space.upper()}"
         if self.mode == "GRAY":
@@ -320,19 +323,6 @@ class DemoApp:
                     warning_y = max(0, d.y - 64)
                 self.text(" / ".join(warnings), (d.x, warning_y), 16, (0, 0, 255), True)
 
-    def draw_motion(self, frame):
-        if self.motion_mask is None or not np.any(self.motion_mask):
-            return
-        contours, _ = cv2.findContours(
-            self.motion_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
-        )
-        for contour in contours:
-            if cv2.contourArea(contour) < 50:
-                continue
-            x, y, w, h = cv2.boundingRect(contour)
-            cv2.rectangle(frame, (x, y), (x + w - 1, y + h - 1), (0, 255, 255), 2)
-            self.text("运动区域", (x, max(18, y - 6)), 15, (0, 255, 255), True)
-
     @staticmethod
     def draw_guides(frame):
         height = frame.shape[0]
@@ -356,8 +346,12 @@ class DemoApp:
 
     def draw_ui(self, frame, events, fps, frame_index, frame_total):
         height, width = frame.shape[:2]
-        status = "正常" if not events else self.event_text(events)
-        status_color = (90, 230, 120) if not events else (80, 80, 255)
+        if self.mode == "MOTION":
+            status = "仅显示像素变化"
+            status_color = (140, 220, 255)
+        else:
+            status = "正常" if not events else self.event_text(events)
+            status_color = (90, 230, 120) if not events else (80, 80, 255)
         lines = [
             (f"功能模式：{MODE_LABELS[self.mode_index]}", (240, 240, 240)),
             (f"显示说明：{MODE_DESCRIPTIONS[self.mode_index]}", (205, 210, 215)),
@@ -454,12 +448,12 @@ class DemoApp:
             self.detection_frames += 1
         self.all_events.update(events)
         display = self.base_mode(frame, mask)
-        self.draw_guides(display)
-        if self.mode == "MOTION":
-            self.draw_motion(display)
+        # Guides and object annotations belong to inspection mode. Keeping
+        # them off the raw difference view makes the changing pixels readable.
+        if self.mode != "MOTION":
+            self.draw_guides(display)
         if self.mode == "DETECT":
             self.draw_detection(display, tracks)
-            self.draw_motion(display)
         self.draw_ui(display, events, fps_value, frame_index, frame_total)
         self.text_renderer.draw_many(display, self.text_items)
         return display
