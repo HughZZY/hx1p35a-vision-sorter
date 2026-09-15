@@ -81,6 +81,7 @@ class InspectionTracker:
         jam_frames=40,
         event_on_frames=3,
         event_off_frames=3,
+        max_tracks=4,
     ):
         self.count_line_y = int(count_line_y)
         self.safe_left = int(safe_left)
@@ -92,6 +93,7 @@ class InspectionTracker:
         self.jam_frames = int(jam_frames)
         self.event_on_frames = int(event_on_frames)
         self.event_off_frames = int(event_off_frames)
+        self.max_tracks = int(max_tracks)
         self.reset()
 
     def reset(self):
@@ -99,7 +101,7 @@ class InspectionTracker:
         self.next_id = 1
         self.total_count = 0
         self.shape_counts = {"rectangle": 0, "triangle": 0, "circle": 0}
-        self.color_counts = {"red": 0, "green": 0, "blue": 0}
+        self.color_counts = {"red": 0, "green": 0, "blue": 0, "gray": 0}
         self.seen_events = set()
 
     def _new_track(self, detection):
@@ -153,7 +155,8 @@ class InspectionTracker:
             if self.tracks[track_id].missed > self.max_missed:
                 del self.tracks[track_id]
         for index in unmatched_detections:
-            self._new_track(detections[index])
+            if len(self.tracks) < self.max_tracks:
+                self._new_track(detections[index])
 
         visible = [track for track in self.tracks.values() if track.missed == 0]
         for track in visible:

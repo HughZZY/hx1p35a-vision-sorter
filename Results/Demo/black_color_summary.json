@@ -1,0 +1,26 @@
+{
+  "frames": 1200,
+  "frames_with_detections": 1186,
+  "total_count": 15,
+  "shape_counts": {
+    "rectangle": 8,
+    "triangle": 4,
+    "circle": 3
+  },
+  "color_counts": {
+    "red": 6,
+    "green": 4,
+    "blue": 5,
+    "gray": 0
+  },
+  "events": [
+    "JAM",
+    "MERGED",
+    "OUT_LEFT",
+    "OUT_RIGHT",
+    "TILTED",
+    "TILTED_RECTANGLE",
+    "TILTED_TRIANGLE",
+    "TOO_CLOSE"
+  ]
+}

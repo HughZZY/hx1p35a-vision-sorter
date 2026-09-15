@@ -13,6 +13,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "Data" / "Demo" / "conveyor_demo_raw.mp4"
 LIGHTING_OUTPUT = ROOT / "Data" / "Demo" / "conveyor_demo_lighting_raw.mp4"
+BLACK_BELT_OUTPUT = ROOT / "Data" / "Demo" / "conveyor_demo_black_belt_raw.mp4"
 
 FRAME_SIZE = (1280, 720)
 BELT_LEFT = 220
@@ -92,13 +93,17 @@ def build_objects(fps):
 
 
 def draw_belt(frame, frame_index):
-    frame[:] = (62, 70, 74)
-    cv2.rectangle(frame, (BELT_LEFT, 0), (BELT_RIGHT, 719), (205, 205, 205), -1)
-    cv2.line(frame, (BELT_LEFT, 0), (BELT_LEFT, 719), (120, 120, 120), 4)
-    cv2.line(frame, (BELT_RIGHT, 0), (BELT_RIGHT, 719), (120, 120, 120), 4)
+    # Match the planned physical setup: white table around a black belt.
+    frame[:] = (235, 235, 235)
+    belt_color = (24, 24, 24)
+    edge_color = (70, 70, 70)
+    stripe_color = (40, 40, 40)
+    cv2.rectangle(frame, (BELT_LEFT, 0), (BELT_RIGHT, 719), belt_color, -1)
+    cv2.line(frame, (BELT_LEFT, 0), (BELT_LEFT, 719), edge_color, 4)
+    cv2.line(frame, (BELT_RIGHT, 0), (BELT_RIGHT, 719), edge_color, 4)
     offset = (frame_index * 4) % 80
     for y in range(-80 + offset, 720, 80):
-        cv2.line(frame, (BELT_LEFT + 8, y), (BELT_RIGHT - 8, y), (195, 195, 195), 1)
+        cv2.line(frame, (BELT_LEFT + 8, y), (BELT_RIGHT - 8, y), stripe_color, 1)
 
 
 def apply_lighting(frame, index, total):
@@ -140,7 +145,7 @@ def main():
     elif args.lighting == "degraded":
         output = LIGHTING_OUTPUT
     else:
-        output = DEFAULT_OUTPUT
+        output = BLACK_BELT_OUTPUT
     output.parent.mkdir(parents=True, exist_ok=True)
     width, height = FRAME_SIZE
     writer = cv2.VideoWriter(
@@ -171,6 +176,7 @@ def main():
         "resolution": [width, height],
         "belt": {"left": BELT_LEFT, "right": BELT_RIGHT},
         "lighting": args.lighting,
+        "scene": "black-belt",
         "scenarios": [
             "normal colored shapes and crossing count",
             "left and right boundary violations",

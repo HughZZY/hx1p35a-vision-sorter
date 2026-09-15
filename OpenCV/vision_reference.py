@@ -1,7 +1,7 @@
 """Multi-color, multi-shape OpenCV reference model."""
 
 from dataclasses import asdict, dataclass
-from math import atan2, degrees, pi
+from math import pi
 
 import cv2
 import numpy as np
@@ -39,6 +39,7 @@ DRAW_COLORS = {
     "red": (0, 0, 255),
     "green": (0, 255, 0),
     "blue": (255, 0, 0),
+    "gray": (235, 235, 235),
 }
 
 
@@ -128,43 +129,36 @@ class VisionReference:
         self.kernel = np.ones((3, 3), dtype=np.uint8)
 
     def _classify_shape(self, contour):
+        """Classify the three card shapes using fixed-point-friendly ratios.
+
+        The rotated-rectangle fill ratio separates the cards well: rectangle
+        ~= 1.0, circle ~= pi/4, triangle ~= 0.5. Circularity and aspect ratio
+        reject skinny blobs. This avoids OpenCV's polygon approximation, which
+        has no direct streaming RTL equivalent.
+        """
         perimeter = cv2.arcLength(contour, True)
-        approximation = cv2.approxPolyDP(
-            contour, self.polygon_epsilon * perimeter, True
-        )
-        vertices = len(approximation)
-        if vertices == 3:
-            return "triangle"
         area = cv2.contourArea(contour)
-        x, y, width, height = cv2.boundingRect(contour)
-        aspect = width / height if height else 0.0
+        (_, _), (rot_width, rot_height), _ = cv2.minAreaRect(contour)
+        rotated_box_area = rot_width * rot_height
+        fill_ratio = area / rotated_box_area if rotated_box_area else 0.0
+        width, height = cv2.boundingRect(contour)[2:]
+        aspect = max(width, height) / min(width, height) if min(width, height) else 0.0
         circularity = 4.0 * pi * area / (perimeter * perimeter) if perimeter else 0.0
-        if vertices >= 5 and 0.75 <= aspect <= 1.25 and circularity >= 0.70:
+        if fill_ratio < 0.64:
+            return "triangle"
+        if 0.64 <= fill_ratio <= 0.88 and aspect <= 1.35 and circularity >= 0.70:
             return "circle"
-        if vertices >= 4:
+        if fill_ratio >= 0.80:
+            return "rectangle"
+        if aspect <= 1.35 and circularity >= 0.70:
+            return "circle"
+        if fill_ratio >= 0.60:
             return "rectangle"
         return "unknown"
 
     def _axis_tilt(self, contour, shape):
         if shape == "circle":
             return 0.0
-        if shape == "triangle":
-            perimeter = cv2.arcLength(contour, True)
-            approximation = cv2.approxPolyDP(
-                contour, self.polygon_epsilon * perimeter, True
-            )
-            if len(approximation) == 3:
-                points = approximation.reshape(3, 2)
-                moments = cv2.moments(contour)
-                cx = moments["m10"] / moments["m00"]
-                cy = moments["m01"] / moments["m00"]
-                apex = max(points, key=lambda point: (point[0] - cx) ** 2 + (point[1] - cy) ** 2)
-                angle = degrees(atan2(float(apex[0]) - cx, cy - float(apex[1])))
-                while angle > 90.0:
-                    angle -= 180.0
-                while angle <= -90.0:
-                    angle += 180.0
-                return round(abs(angle), 1)
         (_, _), (width, height), angle = cv2.minAreaRect(contour)
         if width < height:
             angle += 90.0
@@ -211,18 +205,27 @@ class VisionReference:
         Returns a list of ``(origin_x, origin_y, sub_mask)`` pieces, or None when
         the blob has a plausible size for a single workpiece.
         """
-        parts_x = -(-w // self.max_single_width) if self.max_single_width else 1
-        parts_y = -(-h // self.max_single_height) if self.max_single_height else 1
-        if parts_x < 2 and parts_y < 2:
+        if not self.max_single_width and not self.max_single_height:
+            return None
+        # The physical scene only promises two touching cards. Reject a blob
+        # too large for two rather than silently inventing three or more.
+        split_axis = None
+        if self.max_single_width and w > self.max_single_width and w <= 2 * self.max_single_width:
+            split_axis = 0
+            parts = 2
+        elif self.max_single_height and h > self.max_single_height and h <= 2 * self.max_single_height:
+            split_axis = 1
+            parts = 2
+        else:
             return None
         region = mask[y:y + h, x:x + w]
-        if parts_x >= parts_y:
-            bounds = self._projection_bounds(region, parts_x, axis=0)
+        if split_axis == 0:
+            bounds = self._projection_bounds(region, parts, axis=0)
             return [
                 (x + start, y, np.ascontiguousarray(region[:, start:stop]))
                 for start, stop in bounds
             ]
-        bounds = self._projection_bounds(region, parts_y, axis=1)
+        bounds = self._projection_bounds(region, parts, axis=1)
         return [
             (x, y + start, np.ascontiguousarray(region[start:stop, :]))
             for start, stop in bounds
@@ -293,6 +296,46 @@ class VisionReference:
 
         detections.sort(key=lambda item: (item.y, item.x))
         return combined_mask, detections
+
+    def detect_binary(self, binary):
+        """Detect card blobs from the true grayscale binary mask.
+
+        Binary mode has no colour channel, so detections use ``color='gray'``.
+        Shape and geometry are still measured identically to colour detection;
+        this is the reference path for a low-resource FPGA configuration.
+        """
+        mask = self._clean_mask(binary)
+        detections = []
+        contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        for contour in contours:
+            if cv2.contourArea(contour) < self.min_area:
+                continue
+            x, y, w, h = map(int, cv2.boundingRect(contour))
+            if min(w, h) < self.min_size:
+                continue
+            pieces = self._split_touching(mask, x, y, w, h)
+            if pieces is None:
+                detections.append(self._describe(contour, "gray"))
+                continue
+            for origin_x, origin_y, piece in pieces:
+                sub_contours, _ = cv2.findContours(
+                    piece, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+                )
+                if not sub_contours:
+                    continue
+                biggest = max(sub_contours, key=cv2.contourArea)
+                if cv2.contourArea(biggest) < self.min_area:
+                    continue
+                detection = self._describe(biggest, "gray", merged=True)
+                if min(detection.w, detection.h) < self.min_size:
+                    continue
+                detection.x += origin_x
+                detection.cx += origin_x
+                detection.y += origin_y
+                detection.cy += origin_y
+                detections.append(detection)
+        detections.sort(key=lambda item: (item.y, item.x))
+        return mask, detections
 
     def process(self, frame):
         mask, detections = self.detect(frame)

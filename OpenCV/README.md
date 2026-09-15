@@ -4,7 +4,9 @@
 
 ## Current pipeline
 
-`BGR frame -> red/green/blue segmentation (HSV / YCrCb / channel difference) -> morphology -> contours -> blob split -> rectangle/triangle/circle classification -> bounding boxes, centroids, tilt`
+`BGR frame -> red/green/blue segmentation (HSV / YCrCb / channel difference) -> morphology -> contours -> two-card blob split -> rectangle/triangle/circle classification -> bounding boxes, centroids, tilt`
+
+Parallel inspection path: `gray -> fixed/Otsu binary -> morphology -> contours -> geometry`; motion path: `gray(n) - gray(n-1) -> threshold -> morphology -> motion regions`.
 
 `primitives.py` mirrors the planned RTL pixel stages with the same integer arithmetic (luma `R*77 + G*150 + B*29`, a single comparator for binarisation, a 3x3 Sobel with `|Gx| + |Gy|` and a fixed threshold), so the PC output can be compared against the hardware stage by stage.
 
@@ -15,7 +17,7 @@ python run_image.py --input ..\Data\sample.png --output ..\Results\sample_overla
 python run_video.py --input ..\Data\sample.mp4 --output ..\Results\tracked.mp4 --csv ..\Results\tracks.csv
 ```
 
-当前默认检测红、绿、蓝三种颜色，并识别矩形、三角形和圆形。最小目标面积可通过命令行调整。
+当前默认检测红、绿、蓝三种颜色，并识别裁剪卡纸上的矩形、三角形和圆形。实际场景按“黑色传送带 + 白色桌面/卡纸”设计：灰度二值默认亮目标为白、黑带为黑。检测器支持最多 4 个固定跟踪槽位；第 5 个以上目标会被忽略并计入容量限制。最小目标面积可通过命令行调整。
 
 ## Synthetic validation
 
@@ -30,15 +32,18 @@ python validate_synthetic.py
 
 ## Detection tuning
 
-- `--max-single-width` / `--max-single-height`：单个工件的最大尺寸。超过它的连通域按“多个工件粘连”处理，在最空的列/行处切开，切开得到的目标带 `merged=True` 并触发 `MERGED` 与 `TOO_CLOSE`。演示画面默认 `190 x 170`。取值约束：**最大单个工件（含旋转后的外接框）< 阈值 < 2 × 最小工件**，否则要么漏切、要么把单个倾斜工件误切。
+- `--max-single-width` / `--max-single-height`：单个工件的最大尺寸。当前只处理**两个**同色工件粘连：连通域超过一个工件、但不超过两个工件尺寸时，在最空的列/行处切开，切开得到的目标带 `merged=True` 并触发 `MERGED` 与 `TOO_CLOSE`；超过两倍尺寸的 blob 不会被强行拆成三个。演示画面默认 `190 x 170`。取值约束：**最大单个工件（含旋转后的外接框）< 阈值 < 2 × 最小工件**。
 - 颜色掩膜清理顺序为 **开 → 闭 → 开**：闭运算会把只相距 1~2 像素的同色工件焊成一个连通域，最后一次开运算把焊点剪断。
 - `TOO_CLOSE` 使用外接框之间的间隙（默认 40 像素），不再用质心距离，否则大工件会误报、切开后的两个工件又会漏报。
 - 所有事件都经过消抖（`tracking.StreakGate`）：连续 3 帧成立才确认，条件消失后再保持 3 帧，避免 OSD 和告警输出抖动。
 - `min_size`（默认 20 像素）：外接框的宽和高都必须达到该值，用来滤掉对比度增强或皮带边缘留下的细长伪目标；RTL 上是同样的最小宽高判断。
+- 形状分类不再依赖 `approxPolyDP` 顶点逼近。对你们的矩形、圆形、三角形卡纸，参考模型使用：`面积 / 旋转外接矩形面积`、`圆形度`、`外接框宽高比`。大致关系是矩形填充率接近 1、圆形接近 `pi/4`、三角形接近 0.5；这些特征可以用定点乘法、比较器和查表迁移到 FPGA。
+- `--detection-source binary` 可让检测器使用真正的灰度二值图，而不是颜色掩膜。黑色传送带和白色卡纸的物理场景下，这条链路应作为低资源主候选；固定阈值先以 50 作为黑带场景初始标定值，最终以 SC500 V2.0 实拍帧复测。二值路径使用 `X=228~1052` 的内缩 ROI，避开黑带两侧的浅色边线；颜色路径和帧差仍使用 `X=220~1060`。
+- 二值图没有颜色通道，两个不同形状的工件靠得过近时可能先合成一个连通域，因而形状计数会比颜色路径不稳定。实际 FPGA 方案应保持工件间距，或在需要区分颜色时选用 RGB/YCrCb 判据；同色双卡粘连仍按当前双工件拆分规则处理。
 
 ## Display modes
 
-`run_demo.py` 的六种模式对应关系：
+`run_demo.py` 的七种模式对应关系：
 
 | 键 | 模式 | 内容 | RTL 对应 |
 |---|---|---|---|
@@ -47,7 +52,8 @@ python validate_synthetic.py
 | 3 | `BINARY` 二值 | 灰度阈值二值化，白色为工件 | 一个比较器（`--binary-threshold`，或 `--binary-otsu`） |
 | 4 | `COLOR` 颜色分割 | 颜色掩膜（`--color-space`） | 颜色判据比较器组 |
 | 5 | `EDGE` 边缘 | Sobel `|Gx|+|Gy|` 过阈值，边界 clamp | 3 行缓存 + 3x3 窗口 + 加法器 |
-| 6 | `DETECT` 检测 | 分类、跟踪、异常判断 | 连通域 + 特征 + 状态机 |
+| 6 | `MOTION` 帧差 | 当前灰度帧与上一灰度帧绝对差，阈值后给出运动框 | 1 帧灰度缓存 + 绝对差 + 比较器 |
+| 7 | `DETECT` 检测 | 分类、4 槽跟踪、异常判断，并叠加运动区域 | 固定目标槽位 + 特征 + 状态机 |
 
 颜色判据可用 `--color-space hsv|ycbcr|rgb` 切换：`hsv` 是原来的参考实现（硬件需要逐像素除法），`ycbcr` 只有常数乘法且暗光下色度稳定，`rgb` 只用加减和比较器。默认仍是 `hsv`，等摄像头素材到手后再定。
 
@@ -74,7 +80,20 @@ python run_demo.py --source ..\Data\Demo\conveyor_demo_lighting_raw.mp4 --auto-l
 | 自动曝光 + 白平衡 | 1190 / 1200 | 15 |
 | 自动曝光 + 白平衡 + CLAHE（含 `min_size` 过滤） | 1186 / 1200 | 15 |
 
-固定阈值在退化素材上会失效：干净帧里二值化后白色占 3.4%，退化帧里直接涨到 65.6%（整条皮带都被判成工件）；Otsu 能跟着光照走，退化帧仍给出 3.4%。这也是 FPGA 侧必须把自动曝光/白平衡和阈值标定放在一起做的原因。
+黑色传送带 + 白色桌面/卡纸使亮目标与皮带有较大的灰度间隔，固定阈值先按 50 运行；仍需用 SC500 V2.0 实拍验证反光、阴影、曝光变化和白色桌面进入 ROI 时的影响。Otsu 可作为光照变化时的备选，但其阈值每帧变化，迁移到 FPGA 前需要增加范围约束或查表策略。
+
+生成与你们实物背景一致的参考视频：
+
+```powershell
+python generate_demo_video.py
+python run_demo.py --source ..\Data\Demo\conveyor_demo_black_belt_raw.mp4 --detection-source binary --binary-threshold 50
+```
+
+## Board-specific boundary
+
+目标硬件是安路 HX1P35A，主芯片 PH1P35MDG324；摄像头按当前采购信息记为 SC500 V2.0。官方资料中对应的传感器链路名称仍写作 SC500CS，支持 10/8-bit、2-lane MIPI，最高约 2592x1944@30fps。OpenCV 不模拟 D-PHY、CSI-2、RAW10 解包、去马赛克、DDR/ERAM 帧缓存或 HDMI 时序；这些必须沿用安路官方 MIPI/DDR/HDMI IP 和 HX1P35A 例程验证。
+
+GitHub/资料检索到的可迁移参考主要是 Sobel、行缓存和流式视频处理，例如官方第三方资料中的 `03-sobel-realtime`、`04-fpga-video-processing`、`05-fpga-image-gradient`。没有找到可直接用于 HX1P35A 的三形状分类工程；因此形状分类采用本项目卡纸先验的面积/旋转框填充率/圆形度方案。
 
 ## One-minute interactive demo
 
@@ -84,15 +103,15 @@ python run_demo.py --source ..\Data\Demo\conveyor_demo_lighting_raw.mp4 --auto-l
 python run_demo.py
 ```
 
-播放器默认打开 `..\Data\Demo\conveyor_demo_raw.mp4`。右下角按钮或数字键 1-6 切换 `ORIGINAL`、`GRAY`、`BINARY`、`COLOR`、`EDGE`、`DETECT`（见上表的模式说明）；空格暂停，`R` 清零计数，`Q` 或 Esc 退出。
+播放器默认打开 `..\Data\Demo\conveyor_demo_black_belt_raw.mp4`。右下角按钮或数字键 1-7 切换 `ORIGINAL`、`GRAY`、`BINARY`、`COLOR`、`EDGE`、`MOTION`、`DETECT`（见上表的模式说明）；空格暂停，`R` 清零计数，`Q` 或 Esc 退出。
 
-画面左下角叠加 `..\Data\9LOGIC.webp` 安路 Logo（保留原图白色圆角底板，字标在浅色皮带和深色背景上都清晰）。如需去掉白底、只保留字标，使用：
+画面左下角叠加 `..\Data\9LOGIC.webp` 安路 Logo，默认保留原图白色圆角底板，适配当前黑色传送带 + 白色桌面场景。如需去掉白底、只保留字标，使用：
 
 ```powershell
 python run_demo.py --logo-transparent
 ```
 
-Logo 高度由 `run_demo.py` 中的 `LOGO_HEIGHT` 控制；两种效果的对照图见 `..\Results\Demo\logo_plate.png` 与 `..\Results\Demo\logo_keyed.png`。
+Logo 高度由 `run_demo.py` 中的 `LOGO_HEIGHT` 控制。
 
 程序界面使用中文显示，中文字体来自 Windows 微软雅黑。
 

@@ -23,11 +23,13 @@ def to_gray(frame):
     return luma.astype(np.uint8)
 
 
-def binarize(gray, threshold=150, otsu=False, invert=True, roi=None):
+def binarize(gray, threshold=50, otsu=False, invert=False, roi=None):
     """Single threshold to 0/255. Returns (binary, used_threshold).
 
-    `invert` keeps the workpiece convention used everywhere else in the demo:
-    white = object, black = background. `roi` is an (x0, y0, x1, y1) box
+    With the default ``invert=False``, bright cards on a black conveyor become
+    white and the belt becomes black. Set ``invert=True`` for the earlier
+    light-background synthetic fixtures with dark objects. ``roi`` is an
+    (x0, y0, x1, y1) box
     outside which the result is forced to zero; the RTL equivalent is an x/y
     gate on the pixel counter.
     """
@@ -69,3 +71,23 @@ def sobel_edges(gray, threshold=120):
     magnitude = np.abs(gx.astype(np.int32)) + np.abs(gy.astype(np.int32))
     edges = np.where(magnitude > threshold, 255, 0).astype(np.uint8)
     return edges, magnitude
+
+
+def frame_difference(gray, previous_gray, threshold=20, roi=None):
+    """Absolute difference against the previous frame, thresholded to a mask.
+
+    The first frame has no predecessor and therefore returns an empty mask.
+    This maps to one grayscale frame buffer plus an absolute-difference
+    comparator in the FPGA. ``roi`` is applied before morphology so static
+    areas outside the conveyor cannot wake the motion flag.
+    """
+    if previous_gray is None or previous_gray.shape != gray.shape:
+        return np.zeros_like(gray), None
+    diff = cv2.absdiff(gray, previous_gray)
+    if roi is not None:
+        x0, y0, x1, y1 = roi
+        gated = np.zeros_like(diff)
+        gated[y0:y1, x0:x1] = diff[y0:y1, x0:x1]
+        diff = gated
+    motion = np.where(diff >= int(threshold), 255, 0).astype(np.uint8)
+    return motion, diff

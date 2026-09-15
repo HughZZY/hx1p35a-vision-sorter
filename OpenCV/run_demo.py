@@ -9,28 +9,32 @@ import cv2
 import numpy as np
 
 from lighting import LightingCorrection
-from primitives import binarize, sobel_edges, to_gray
+from primitives import binarize, frame_difference, sobel_edges, to_gray
 from tracking import InspectionTracker
 from ui_text import ChineseTextRenderer
 from vision_reference import COLOR_SPACES, DRAW_COLORS, VisionReference
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_VIDEO = ROOT / "Data" / "Demo" / "conveyor_demo_raw.mp4"
+DEFAULT_VIDEO = ROOT / "Data" / "Demo" / "conveyor_demo_black_belt_raw.mp4"
 LOGO_PATH = ROOT / "Data" / "9LOGIC.webp"
 LOGO_HEIGHT = 52
 BELT_ROI = (220, 0, 1060, 720)
-MODES = ["ORIGINAL", "GRAY", "BINARY", "COLOR", "EDGE", "DETECT"]
-MODE_LABELS = ["原图", "灰度", "二值", "颜色分割", "边缘", "检测"]
+# Exclude the physical belt edge/side line from bright-object binarisation.
+# The colour path keeps the wider ROI because its masks reject neutral edges.
+BINARY_ROI = (228, 0, 1052, 720)
+MODES = ["ORIGINAL", "GRAY", "BINARY", "COLOR", "EDGE", "MOTION", "DETECT"]
+MODE_LABELS = ["原图", "灰度", "二值", "颜色分割", "边缘", "帧差", "检测"]
 MODE_DESCRIPTIONS = [
     "原始彩色视频",
     "整数亮度，权重 77/150/29",
     "灰度阈值二值化，白色为工件",
     "颜色分割掩膜，按红/绿/蓝分离",
     "Sobel |Gx|+|Gy| 过阈值",
+    "当前帧与上一帧差分，白色为运动区域",
     "显示分类、跟踪与异常判断",
 ]
-COLOR_LABELS = {"red": "红色", "green": "绿色", "blue": "蓝色"}
+COLOR_LABELS = {"red": "红色", "green": "绿色", "blue": "蓝色", "gray": "灰度"}
 SHAPE_LABELS = {"rectangle": "矩形", "triangle": "三角形", "circle": "圆形"}
 EVENT_LABELS = {
     "OUT_LEFT": "左侧越界",
@@ -190,9 +194,12 @@ class DemoApp:
         max_single_width=190,
         max_single_height=170,
         color_space="hsv",
-        binary_threshold=150,
+        binary_threshold=50,
         binary_otsu=False,
+        binary_invert=False,
         edge_threshold=120,
+        motion_threshold=20,
+        detection_source="color",
         lighting=None,
     ):
         self.source = source
@@ -202,14 +209,19 @@ class DemoApp:
             max_single_height=max_single_height,
             color_space=color_space,
         )
-        self.tracker = InspectionTracker()
+        self.tracker = InspectionTracker(max_tracks=4)
         self.text_renderer = ChineseTextRenderer()
         self.logo = load_logo(LOGO_PATH, LOGO_HEIGHT, transparent=transparent_logo)
         self.lighting = lighting if lighting is not None else LightingCorrection()
         self.binary_threshold = int(binary_threshold)
         self.binary_otsu = bool(binary_otsu)
+        self.binary_invert = bool(binary_invert)
         self.binary_value = float(binary_threshold)
         self.edge_threshold = int(edge_threshold)
+        self.motion_threshold = int(motion_threshold)
+        self.detection_source = detection_source
+        self.previous_gray = None
+        self.motion_mask = None
         self.text_items = []
         self.mode_index = MODES.index("DETECT")
         self.paused = False
@@ -227,6 +239,8 @@ class DemoApp:
         self.all_events.clear()
         self.frame_count = 0
         self.detection_frames = 0
+        self.previous_gray = None
+        self.motion_mask = None
 
     def text(self, value, position, size=17, color=(235, 238, 240), bold=False):
         self.text_items.append((value, position, size, color, bold))
@@ -250,11 +264,12 @@ class DemoApp:
         if self.mode == "GRAY":
             return cv2.cvtColor(to_gray(frame), cv2.COLOR_GRAY2BGR)
         if self.mode == "BINARY":
-            roi = (BELT_ROI[0], 0, BELT_ROI[2], frame.shape[0])
+            roi = (BINARY_ROI[0], 0, BINARY_ROI[2], frame.shape[0])
             binary, value = binarize(
                 to_gray(frame),
                 threshold=self.binary_threshold,
                 otsu=self.binary_otsu,
+                invert=self.binary_invert,
                 roi=roi,
             )
             self.binary_value = value
@@ -264,6 +279,11 @@ class DemoApp:
         if self.mode == "EDGE":
             edges, _ = sobel_edges(to_gray(frame), self.edge_threshold)
             return cv2.cvtColor(edges, cv2.COLOR_GRAY2BGR)
+        if self.mode == "MOTION":
+            motion = self.motion_mask
+            if motion is None:
+                motion = np.zeros(frame.shape[:2], dtype=np.uint8)
+            return cv2.cvtColor(motion, cv2.COLOR_GRAY2BGR)
         return frame.copy()
 
     def mode_detail(self):
@@ -272,6 +292,8 @@ class DemoApp:
             return f"二值阈值：{self.binary_value:.0f}({kind})"
         if self.mode == "EDGE":
             return f"Sobel阈值：{self.edge_threshold}   |Gx|+|Gy|  边界clamp"
+        if self.mode == "MOTION":
+            return f"帧差阈值：{self.motion_threshold}   ROI X={BELT_ROI[0]}~{BELT_ROI[2]}"
         if self.mode == "COLOR":
             return f"颜色判据：{self.detector.color_space.upper()}"
         if self.mode == "GRAY":
@@ -297,6 +319,19 @@ class DemoApp:
                 if warning_y > frame.shape[0] - 80:
                     warning_y = max(0, d.y - 64)
                 self.text(" / ".join(warnings), (d.x, warning_y), 16, (0, 0, 255), True)
+
+    def draw_motion(self, frame):
+        if self.motion_mask is None or not np.any(self.motion_mask):
+            return
+        contours, _ = cv2.findContours(
+            self.motion_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+        )
+        for contour in contours:
+            if cv2.contourArea(contour) < 50:
+                continue
+            x, y, w, h = cv2.boundingRect(contour)
+            cv2.rectangle(frame, (x, y), (x + w - 1, y + h - 1), (0, 255, 255), 2)
+            self.text("运动区域", (x, max(18, y - 6)), 15, (0, 255, 255), True)
 
     @staticmethod
     def draw_guides(frame):
@@ -392,7 +427,27 @@ class DemoApp:
         self.text_items = []
         if self.lighting.enabled:
             frame = self.lighting.apply(frame)
+        gray = to_gray(frame)
+        self.motion_mask, _ = frame_difference(
+            gray,
+            self.previous_gray,
+            threshold=self.motion_threshold,
+            roi=(BELT_ROI[0], 0, BELT_ROI[2], frame.shape[0]),
+        )
+        self.motion_mask = cv2.morphologyEx(
+            self.motion_mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)
+        )
+        self.previous_gray = gray
         mask, detections = self.detector.detect(frame)
+        if self.detection_source == "binary":
+            binary, _ = binarize(
+                gray,
+                threshold=self.binary_threshold,
+                otsu=self.binary_otsu,
+                invert=self.binary_invert,
+                roi=(BINARY_ROI[0], 0, BINARY_ROI[2], frame.shape[0]),
+            )
+            mask, detections = self.detector.detect_binary(binary)
         tracks, events = self.tracker.update(detections)
         self.frame_count += 1
         if detections:
@@ -400,8 +455,11 @@ class DemoApp:
         self.all_events.update(events)
         display = self.base_mode(frame, mask)
         self.draw_guides(display)
+        if self.mode == "MOTION":
+            self.draw_motion(display)
         if self.mode == "DETECT":
             self.draw_detection(display, tracks)
+            self.draw_motion(display)
         self.draw_ui(display, events, fps_value, frame_index, frame_total)
         self.text_renderer.draw_many(display, self.text_items)
         return display
@@ -432,9 +490,27 @@ def main():
         default="hsv",
         help="colour criterion used for segmentation",
     )
-    parser.add_argument("--binary-threshold", type=int, default=150)
+    parser.add_argument(
+        "--binary-threshold",
+        type=int,
+        default=50,
+        help="fixed grayscale threshold; 50 is the initial black-belt calibration",
+    )
     parser.add_argument("--binary-otsu", action="store_true")
+    parser.add_argument(
+        "--binary-polarity",
+        choices=("bright", "dark"),
+        default="bright",
+        help="bright cards on a black belt, or dark objects on a light background",
+    )
     parser.add_argument("--edge-threshold", type=int, default=120)
+    parser.add_argument("--motion-threshold", type=int, default=20)
+    parser.add_argument(
+        "--detection-source",
+        choices=("color", "binary"),
+        default="color",
+        help="detection input: colour mask or true grayscale binary mask",
+    )
     parser.add_argument(
         "--auto-light",
         action="store_true",
@@ -485,7 +561,10 @@ def main():
         color_space=args.color_space,
         binary_threshold=args.binary_threshold,
         binary_otsu=args.binary_otsu,
+        binary_invert=args.binary_polarity == "dark",
         edge_threshold=args.edge_threshold,
+        motion_threshold=args.motion_threshold,
+        detection_source=args.detection_source,
         lighting=lighting,
     )
 
