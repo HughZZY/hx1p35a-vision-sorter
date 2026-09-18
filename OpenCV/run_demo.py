@@ -3,6 +3,8 @@
 import argparse
 import json
 import time
+import tkinter as tk
+from tkinter import filedialog
 from pathlib import Path
 
 import cv2
@@ -61,6 +63,98 @@ WINDOW_NAME = "PC Vision Inspection"
 
 def parse_source(value):
     return int(value) if value.isdigit() else value
+
+
+def choose_source():
+    root = tk.Tk()
+    root.withdraw()
+    path = filedialog.askopenfilename(
+        title="选择传送带视频或图片",
+        filetypes=[
+            ("视频/图片", "*.mp4 *.avi *.mov *.mkv *.jpg *.jpeg *.png *.bmp"),
+            ("所有文件", "*.*"),
+        ],
+    )
+    root.destroy()
+    return path
+
+
+def auto_inspection_geometry(width, height, frame=None):
+    """Locate a dark conveyor, falling back to a centered inspection band."""
+    if frame is not None:
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        # Use the lower, unobstructed belt section. The motor and cable live
+        # near the top/right and must not participate in belt calibration.
+        edge_samples = []
+        for fraction in np.linspace(0.55, 0.90, 9):
+            y = min(height - 1, max(0, int(round(height * fraction))))
+            dark = gray[y] < 110
+            starts = np.where(dark & ~np.r_[False, dark[:-1]])[0]
+            ends = np.where(dark & ~np.r_[dark[1:], False])[0]
+            runs = [(int(s), int(e)) for s, e in zip(starts, ends) if e - s + 1 >= width * 0.20]
+            if runs:
+                edge_samples.append(max(runs, key=lambda pair: pair[1] - pair[0]))
+        if len(edge_samples) >= 3:
+            left = int(np.median([pair[0] for pair in edge_samples]))
+            right = int(np.median([pair[1] + 1 for pair in edge_samples]))
+            if right - left >= width * 0.25:
+                y1, y2 = int(height * 0.05), int(height * 0.95)
+                return (left, y1, right, y2), int(round(y1 + 0.80 * (y2 - y1)))
+        dark = cv2.inRange(gray, 0, 100)
+        kernel_size = max(9, int(round(min(width, height) * 0.03))) | 1
+        kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (kernel_size, kernel_size))
+        dark = cv2.morphologyEx(dark, cv2.MORPH_CLOSE, kernel)
+        contours, _ = cv2.findContours(dark, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        candidates = []
+        for contour in contours:
+            x, y, w, h = cv2.boundingRect(contour)
+            area = cv2.contourArea(contour)
+            if area >= width * height * 0.10 and h >= height * 0.40 and w >= width * 0.15:
+                candidates.append((area, x, y, w, h))
+        if candidates:
+            _, x, y, w, h = max(candidates)
+            pad_x, pad_y = int(round(width * 0.05)), int(round(height * 0.01))
+            x1, x2 = max(0, x - pad_x), min(width, x + w + pad_x)
+            y1, y2 = max(0, y - pad_y), min(height, y + h + pad_y)
+            count_line_y = int(round(y1 + 0.80 * (y2 - y1)))
+            return (x1, y1, x2, y2), count_line_y
+
+    # The supplied camera is vertical; its belt occupies a narrower central
+    # strip.  Keep a wider band for ordinary landscape webcam footage.
+    x_margin = int(round(width * (0.35 if height > width else 0.18)))
+    y_margin = int(round(height * 0.05))
+    x1, x2 = x_margin, width - x_margin
+    y1, y2 = y_margin, height - y_margin
+    count_line_y = int(round(y1 + 0.80 * (y2 - y1)))
+    return (x1, y1, x2, y2), count_line_y
+
+
+def estimate_belt_edges(frame, previous_roi=None):
+    """Estimate live belt edges using fixed scan lines and integer-like runs."""
+    height, width = frame.shape[:2]
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    center_hint = (previous_roi[0] + previous_roi[2]) // 2 if previous_roi else width // 2
+    samples = []
+    for fraction in np.linspace(0.58, 0.88, 7):
+        y = min(height - 1, max(0, int(round(height * fraction))))
+        dark = gray[y] < 110
+        starts = np.where(dark & ~np.r_[False, dark[:-1]])[0]
+        ends = np.where(dark & ~np.r_[dark[1:], False])[0]
+        runs = [(int(s), int(e) + 1) for s, e in zip(starts, ends)
+                if e - s + 1 >= int(width * 0.20)]
+        if not runs:
+            continue
+        run = min(runs, key=lambda pair: (abs((pair[0] + pair[1]) // 2 - center_hint),
+                                         -(pair[1] - pair[0])))
+        if width * 0.30 <= run[1] - run[0] <= width * 0.85:
+            samples.append(run)
+    if len(samples) < 4:
+        return None
+    left = int(np.median([item[0] for item in samples]))
+    right = int(np.median([item[1] for item in samples]))
+    if right - left < int(width * 0.30):
+        return None
+    return left, right
 
 
 def panel(frame, x1, y1, x2, y2, opacity=0.72):
@@ -196,11 +290,15 @@ class DemoApp:
         color_space="hsv",
         binary_threshold=50,
         binary_otsu=False,
+        adaptive_binary=False,
         binary_invert=False,
         edge_threshold=120,
         motion_threshold=20,
         detection_source="color",
         lighting=None,
+        roi=None,
+        count_line_y=555,
+        edge_margin=None,
     ):
         self.source = source
         self.detector = VisionReference(
@@ -209,19 +307,46 @@ class DemoApp:
             max_single_height=max_single_height,
             color_space=color_space,
         )
-        self.tracker = InspectionTracker(max_tracks=4)
+        self.roi = tuple(roi) if roi else None
+        safe_left = self.roi[0] if self.roi else 315
+        safe_right = self.roi[2] if self.roi else 965
+        if edge_margin is None:
+            edge_margin = int(round((safe_right - safe_left) * 0.08)) if self.roi else 0
+        self.edge_margin = int(edge_margin)
+        self.geometry_alpha = 0.12
+        self.geometry_step_limit = 4
+        # Require repeated scan-line agreement before moving the live belt
+        # guides. This is the streaming equivalent of a small debounce FSM;
+        # a workpiece, hand, or motor shadow cannot move the ROI in one frame.
+        self.geometry_pending = None
+        self.geometry_pending_hits = 0
+        self.geometry_confirm_frames = 3
+        self.geometry_confirm_tolerance = 18
+        self.geometry_check_interval_frames = 150
+        self.next_geometry_check_frame = 0
+        self.tracker = InspectionTracker(
+            max_tracks=4,
+            count_line_y=count_line_y,
+            safe_left=safe_left,
+            safe_right=safe_right,
+            edge_margin=self.edge_margin,
+        )
         self.text_renderer = ChineseTextRenderer()
         self.logo = load_logo(LOGO_PATH, LOGO_HEIGHT, transparent=transparent_logo)
         self.lighting = lighting if lighting is not None else LightingCorrection()
         self.binary_threshold = int(binary_threshold)
         self.binary_otsu = bool(binary_otsu)
+        self.adaptive_binary = bool(adaptive_binary)
         self.binary_invert = bool(binary_invert)
         self.binary_value = float(binary_threshold)
+        self.binary_calibrated = False
         self.edge_threshold = int(edge_threshold)
         self.motion_threshold = int(motion_threshold)
         self.detection_source = detection_source
+        self.count_line_y = int(count_line_y)
         self.previous_gray = None
         self.motion_mask = None
+        self.binary_calibrated = False
         self.text_items = []
         self.mode_index = MODES.index("DETECT")
         self.paused = False
@@ -229,6 +354,24 @@ class DemoApp:
         self.all_events = set()
         self.frame_count = 0
         self.detection_frames = 0
+        self.geometry_updates = 0
+        self.geometry_pending = None
+        self.geometry_pending_hits = 0
+        self.next_geometry_check_frame = 0
+
+    def calibrate_binary_threshold(self, gray):
+        """Choose one bounded global threshold from the startup belt ROI."""
+        if not self.adaptive_binary or self.binary_calibrated:
+            return
+        roi = self.roi if self.roi else (BINARY_ROI[0], 0, min(BINARY_ROI[2], gray.shape[1]), gray.shape[0])
+        x0, y0, x1, y1 = roi
+        region = gray[max(0, y0):min(gray.shape[0], y1), max(0, x0):min(gray.shape[1], x1)]
+        if region.size == 0:
+            return
+        value, _ = cv2.threshold(region, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        self.binary_value = float(max(70, min(160, int(round(value)))))
+        self.binary_threshold = int(self.binary_value)
+        self.binary_calibrated = True
 
     @property
     def mode(self):
@@ -239,8 +382,63 @@ class DemoApp:
         self.all_events.clear()
         self.frame_count = 0
         self.detection_frames = 0
+        self.geometry_updates = 0
         self.previous_gray = None
         self.motion_mask = None
+        self.binary_calibrated = False
+        self.geometry_pending = None
+        self.geometry_pending_hits = 0
+        self.next_geometry_check_frame = 0
+
+    def update_geometry(self, frame):
+        """Slowly track the belt edges so guide lines remain live and stable."""
+        estimate = estimate_belt_edges(frame, self.roi)
+        if estimate is None:
+            self.geometry_pending = None
+            self.geometry_pending_hits = 0
+            return
+        left, right = estimate
+        old_left, old_y1, old_right, old_y2 = self.roi
+
+        if self.geometry_pending is None:
+            self.geometry_pending = (left, right)
+            self.geometry_pending_hits = 1
+            return
+        pending_left, pending_right = self.geometry_pending
+        if (
+            abs(left - pending_left) <= self.geometry_confirm_tolerance
+            and abs(right - pending_right) <= self.geometry_confirm_tolerance
+        ):
+            self.geometry_pending_hits += 1
+            self.geometry_pending = (
+                (pending_left * (self.geometry_pending_hits - 1) + left)
+                // self.geometry_pending_hits,
+                (pending_right * (self.geometry_pending_hits - 1) + right)
+                // self.geometry_pending_hits,
+            )
+        else:
+            self.geometry_pending = (left, right)
+            self.geometry_pending_hits = 1
+            return
+        if self.geometry_pending_hits < self.geometry_confirm_frames:
+            return
+        left, right = self.geometry_pending
+        self.geometry_pending = None
+        self.geometry_pending_hits = 0
+
+        def slew(old, new):
+            target = old + self.geometry_alpha * (new - old)
+            delta = max(-self.geometry_step_limit, min(self.geometry_step_limit, target - old))
+            return int(round(old + delta))
+
+        new_left = slew(old_left, left)
+        new_right = slew(old_right, right)
+        if new_right - new_left < 40:
+            return
+        self.roi = (new_left, old_y1, new_right, old_y2)
+        self.tracker.safe_left = new_left
+        self.tracker.safe_right = new_right
+        self.geometry_updates += 1
 
     def text(self, value, position, size=17, color=(235, 238, 240), bold=False):
         self.text_items.append((value, position, size, color, bold))
@@ -264,11 +462,19 @@ class DemoApp:
         if self.mode == "GRAY":
             return cv2.cvtColor(to_gray(frame), cv2.COLOR_GRAY2BGR)
         if self.mode == "BINARY":
-            roi = (BINARY_ROI[0], 0, BINARY_ROI[2], frame.shape[0])
+            # Use the calibrated belt ROI when available. The old 1080-wide
+            # fallback was tied to the first camera/video and clips the belt
+            # on 2160x3840 footage.
+            if self.roi:
+                x0, y0, x1, y1 = self.roi
+                inset = max(8, int(round((x1 - x0) * 0.02)))
+                roi = (x0 + inset, y0, x1 - inset, y1)
+            else:
+                roi = (BINARY_ROI[0], 0, BINARY_ROI[2], frame.shape[0])
             binary, value = binarize(
                 to_gray(frame),
                 threshold=self.binary_threshold,
-                otsu=self.binary_otsu,
+                otsu=self.binary_otsu and not self.adaptive_binary,
                 invert=self.binary_invert,
                 roi=roi,
             )
@@ -323,9 +529,25 @@ class DemoApp:
                     warning_y = max(0, d.y - 64)
                 self.text(" / ".join(warnings), (d.x, warning_y), 16, (0, 0, 255), True)
 
-    @staticmethod
-    def draw_guides(frame):
-        height = frame.shape[0]
+    def draw_guides(self, frame):
+        height, width = frame.shape[:2]
+        if self.roi:
+            x1, y1, x2, y2 = self.roi
+            cv2.rectangle(frame, (x1, y1), (x2 - 1, y2 - 1), (0, 255, 255), 2)
+            left_limit = x1 + self.edge_margin
+            right_limit = x2 - self.edge_margin
+            cv2.line(frame, (left_limit, y1), (left_limit, y2 - 1), (0, 165, 255), 2)
+            cv2.line(frame, (right_limit, y1), (right_limit, y2 - 1), (0, 165, 255), 2)
+            center = (x1 + x2) // 2
+            cv2.line(frame, (center, y1), (center, y2 - 1), (0, 0, 0), 5)
+            cv2.line(frame, (center, y1), (center, y2 - 1), (255, 255, 0), 2)
+            cv2.line(frame, (x1, self.count_line_y), (x2 - 1, self.count_line_y), (0, 0, 0), 10)
+            cv2.line(frame, (x1, self.count_line_y), (x2 - 1, self.count_line_y), (0, 255, 255), 5)
+            cv2.putText(frame, f"COUNT Y={self.count_line_y}", (x1 + 12, self.count_line_y - 12),
+                        cv2.FONT_HERSHEY_SIMPLEX, max(0.7, frame.shape[1] / 2160.0), (0, 0, 0), 5, cv2.LINE_AA)
+            cv2.putText(frame, f"COUNT Y={self.count_line_y}", (x1 + 12, self.count_line_y - 12),
+                        cv2.FONT_HERSHEY_SIMPLEX, max(0.7, frame.shape[1] / 2160.0), (0, 255, 255), 2, cv2.LINE_AA)
+            return
         cv2.line(frame, (315, 0), (315, height - 1), (0, 165, 255), 2)
         cv2.line(frame, (965, 0), (965, height - 1), (0, 165, 255), 2)
         cv2.line(frame, (640, 0), (640, height - 1), (255, 255, 0), 1)
@@ -356,7 +578,10 @@ class DemoApp:
             (f"功能模式：{MODE_LABELS[self.mode_index]}", (240, 240, 240)),
             (f"显示说明：{MODE_DESCRIPTIONS[self.mode_index]}", (205, 210, 215)),
             (f"帧率：{fps:5.1f}   帧号：{frame_index}/{frame_total or '-'}", (205, 210, 215)),
-            ("安全区域：X=315~965   计数线：Y=555", (205, 210, 215)),
+            (
+                f"检测ROI：{self.roi if self.roi else '默认'}   计数线：Y={self.count_line_y}",
+                (205, 210, 215),
+            ),
             (
                 f"过近间隙：{self.tracker.min_gap:.0f}像素   "
                 f"倾斜阈值：{self.tracker.tilt_limit:.0f}度   "
@@ -369,6 +594,7 @@ class DemoApp:
             lines.append((detail, (205, 210, 215)))
         if self.lighting.enabled:
             lines.append((f"光照校正：{self.lighting.describe()}", (140, 220, 255)))
+        lines.append((f"边缘安全余量：{self.edge_margin}px（框边越线告警）", (205, 210, 215)))
         lines.append((f"当前状态：{status}", status_color))
         panel(frame, 12, 12, 585, 30 + len(lines) * 25)
         for index, (text, color) in enumerate(lines):
@@ -421,27 +647,68 @@ class DemoApp:
         self.text_items = []
         if self.lighting.enabled:
             frame = self.lighting.apply(frame)
+        # Scale blob limits with camera resolution. The original 190x170
+        # defaults were calibrated for 1080-wide footage and split one large
+        # triangle into two pieces on the 2160-wide video.
+        resolution_scale = max(1.0, frame.shape[1] / 1080.0)
+        self.detector.max_single_width = max(190, int(round(190 * resolution_scale)))
+        self.detector.max_single_height = max(170, int(round(170 * resolution_scale)))
+        self.detector.min_area = max(self.detector.min_area, int(round(500 * resolution_scale * resolution_scale)))
+        if self.roi and frame_index >= self.next_geometry_check_frame:
+            self.update_geometry(frame)
+            self.geometry_check_interval_frames = max(1, int(round(max(1.0, fps_value) * 5.0)))
+            self.next_geometry_check_frame = frame_index + self.geometry_check_interval_frames
         gray = to_gray(frame)
+        self.calibrate_binary_threshold(gray)
+        motion_roi = self.roi if self.roi else (BELT_ROI[0], 0, BELT_ROI[2], frame.shape[0])
         self.motion_mask, _ = frame_difference(
             gray,
             self.previous_gray,
             threshold=self.motion_threshold,
-            roi=(BELT_ROI[0], 0, BELT_ROI[2], frame.shape[0]),
+            roi=motion_roi,
         )
         self.motion_mask = cv2.morphologyEx(
             self.motion_mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)
         )
         self.previous_gray = gray
-        mask, detections = self.detector.detect(frame)
+        if self.roi:
+            x1, y1, x2, y2 = self.roi
+            x1, x2 = max(0, x1), min(frame.shape[1], x2)
+            y1, y2 = max(0, y1), min(frame.shape[0], y2)
+            roi_frame = frame[y1:y2, x1:x2]
+            mask, detections = self.detector.detect(roi_frame)
+            for detection in detections:
+                detection.x += x1
+                detection.y += y1
+                detection.cx += x1
+                detection.cy += y1
+            # Keep the visualization full-frame even though detection is ROI-local.
+            roi_mask = mask
+            mask = np.zeros(gray.shape, dtype=np.uint8)
+            mask[y1:y2, x1:x2] = roi_mask
+        else:
+            mask, detections = self.detector.detect(frame)
         if self.detection_source == "binary":
             binary, _ = binarize(
                 gray,
                 threshold=self.binary_threshold,
-                otsu=self.binary_otsu,
+                otsu=self.binary_otsu and not self.adaptive_binary,
                 invert=self.binary_invert,
-                roi=(BINARY_ROI[0], 0, BINARY_ROI[2], frame.shape[0]),
+                roi=self.roi if self.roi else (BINARY_ROI[0], 0, BINARY_ROI[2], frame.shape[0]),
             )
-            mask, detections = self.detector.detect_binary(binary)
+            if self.roi:
+                x1, y1, x2, y2 = self.roi
+                mask, detections = self.detector.detect_binary(binary[y1:y2, x1:x2])
+                for detection in detections:
+                    detection.x += x1
+                    detection.y += y1
+                    detection.cx += x1
+                    detection.cy += y1
+                roi_mask = mask
+                mask = np.zeros(gray.shape, dtype=np.uint8)
+                mask[y1:y2, x1:x2] = roi_mask
+            else:
+                mask, detections = self.detector.detect_binary(binary)
         tracks, events = self.tracker.update(detections)
         self.frame_count += 1
         if detections:
@@ -472,12 +739,22 @@ class DemoApp:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", default=str(DEFAULT_VIDEO))
+    parser.add_argument("--select-source", action="store_true", help="弹出文件选择框")
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--auto-cycle", action="store_true")
     parser.add_argument("--loop", action="store_true")
     parser.add_argument("--output")
     parser.add_argument("--summary")
     parser.add_argument("--validate", action="store_true")
+    parser.add_argument("--min-area", type=int, default=500)
+    parser.add_argument("--roi", type=int, nargs=4, metavar=("X1", "Y1", "X2", "Y2"))
+    parser.add_argument(
+        "--count-line-y",
+        type=int,
+        default=None,
+        help="counting line Y; omitted means 80%% down from the calibrated belt ROI",
+    )
+    parser.add_argument("--edge-margin", type=int, default=None)
     parser.add_argument(
         "--color-space",
         choices=COLOR_SPACES,
@@ -491,6 +768,11 @@ def main():
         help="fixed grayscale threshold; 50 is the initial black-belt calibration",
     )
     parser.add_argument("--binary-otsu", action="store_true")
+    parser.add_argument(
+        "--adaptive-binary",
+        action="store_true",
+        help="启动时在传送带 ROI 统计直方图并锁定整数阈值",
+    )
     parser.add_argument(
         "--binary-polarity",
         choices=("bright", "dark"),
@@ -533,7 +815,15 @@ def main():
     )
     args = parser.parse_args()
 
+    if args.select_source:
+        selected = choose_source()
+        if not selected:
+            raise SystemExit("未选择输入文件")
+        args.source = selected
     source = parse_source(args.source)
+    source_is_image = isinstance(source, str) and Path(source).suffix.lower() in {
+        ".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"
+    }
     capture = cv2.VideoCapture(source)
     if not capture.isOpened():
         raise SystemExit(f"cannot open source: {args.source}")
@@ -541,6 +831,20 @@ def main():
     frame_total = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
     width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    auto_line = None
+    if not args.roi:
+        probe = None
+        if not isinstance(source, int):
+            probe_ok, probe = capture.read()
+            capture.set(cv2.CAP_PROP_POS_FRAMES, 0)
+        args.roi, auto_line = auto_inspection_geometry(width, height, probe)
+        print(f"自动传送带 ROI={args.roi}")
+    if args.count_line_y is None:
+        if auto_line is not None:
+            args.count_line_y = auto_line
+        else:
+            args.count_line_y = int(round(args.roi[1] + 0.80 * (args.roi[3] - args.roi[1])))
+        print(f"计数线采用传送带下方 1/5 位置：Y={args.count_line_y}")
     lighting = LightingCorrection(
         auto_exposure=args.auto_exposure or args.auto_light,
         white_balance=args.white_balance or args.auto_light,
@@ -549,17 +853,22 @@ def main():
     )
     app = DemoApp(
         source,
+        min_area=args.min_area,
         transparent_logo=args.logo_transparent,
         max_single_width=args.max_single_width,
         max_single_height=args.max_single_height,
         color_space=args.color_space,
         binary_threshold=args.binary_threshold,
         binary_otsu=args.binary_otsu,
+        adaptive_binary=args.adaptive_binary,
         binary_invert=args.binary_polarity == "dark",
         edge_threshold=args.edge_threshold,
         motion_threshold=args.motion_threshold,
         detection_source=args.detection_source,
         lighting=lighting,
+        roi=args.roi,
+        count_line_y=args.count_line_y,
+        edge_margin=args.edge_margin,
     )
 
     output = None
@@ -568,7 +877,12 @@ def main():
         output = cv2.VideoWriter(args.output, cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height))
     if not args.headless:
         cv2.namedWindow(WINDOW_NAME, cv2.WINDOW_NORMAL)
-        cv2.resizeWindow(WINDOW_NAME, width, height)
+        display_scale = min(1.0, 1100.0 / max(1, width), 800.0 / max(1, height))
+        cv2.resizeWindow(
+            WINDOW_NAME,
+            max(320, int(round(width * display_scale))),
+            max(240, int(round(height * display_scale))),
+        )
         cv2.setMouseCallback(WINDOW_NAME, app.on_mouse)
 
     frame_index = 0
@@ -578,7 +892,10 @@ def main():
         if not app.paused:
             ok, frame = capture.read()
             if not ok:
-                if args.loop and not isinstance(source, int):
+                if source_is_image:
+                    app.paused = True
+                    continue
+                if args.loop and not isinstance(source, int) and not source_is_image:
                     capture.set(cv2.CAP_PROP_POS_FRAMES, 0)
                     app.reset()
                     frame_index = 0

@@ -7,10 +7,18 @@ venv/
 
 # ModelSim / Questa
 work/
+work_*/
 transcript
 vsim.wlf
 *.vstf
 wlf/
+*.db
+
+# Large media: real-shot footage and rendered result videos.
+# GitHub rejects any single file over 100 MB, and these clips are
+# 100-270 MB each. Keep them local (or move them to Git LFS / a release).
+Data/videos/
+Results/**/*.mp4
 
 # TangDynasty
 .td_cache/

@@ -54,6 +54,8 @@ class Track:
     stationary_frames: int = 0
     gates: dict = field(default_factory=dict)
     warnings: set = field(default_factory=set)
+    shape_votes: dict = field(default_factory=dict)
+    stable_shape: str = "unknown"
 
     def gate(self, name, on_frames, off_frames):
         if name not in self.gates:
@@ -74,6 +76,7 @@ class InspectionTracker:
         count_line_y=555,
         safe_left=315,
         safe_right=965,
+        edge_margin=0,
         min_gap=40,
         tilt_limit=12.0,
         max_match_distance=110,
@@ -86,6 +89,7 @@ class InspectionTracker:
         self.count_line_y = int(count_line_y)
         self.safe_left = int(safe_left)
         self.safe_right = int(safe_right)
+        self.edge_margin = int(edge_margin)
         self.min_gap = float(min_gap)
         self.tilt_limit = float(tilt_limit)
         self.max_match_distance = float(max_match_distance)
@@ -109,8 +113,12 @@ class InspectionTracker:
             track_id=self.next_id,
             detection=detection,
             previous_x=detection.cx,
-            previous_y=detection.cy,
+            # Previous top edge; counting waits for the entire box to cross.
+            previous_y=detection.y,
         )
+        track.stable_shape = detection.shape
+        if detection.shape in ("rectangle", "triangle", "circle"):
+            track.shape_votes[detection.shape] = 1
         self.tracks[self.next_id] = track
         self.next_id += 1
 
@@ -120,10 +128,9 @@ class InspectionTracker:
         candidates = []
         for track_id, track in self.tracks.items():
             for index, detection in enumerate(detections):
-                if (
-                    track.detection.color != detection.color
-                    or track.detection.shape != detection.shape
-                ):
+                # Match the signals available to a small RTL tracker. Shape
+                # may flicker under occlusion and must not create a new ID.
+                if track.detection.color != detection.color:
                     continue
                 distance = hypot(
                     track.detection.cx - detection.cx,
@@ -142,7 +149,16 @@ class InspectionTracker:
                 detection.cy - track.detection.cy,
             )
             track.previous_x = track.detection.cx
-            track.previous_y = track.detection.cy
+            track.previous_y = track.detection.y
+            if detection.shape in ("rectangle", "triangle", "circle"):
+                track.shape_votes[detection.shape] = track.shape_votes.get(detection.shape, 0) + 1
+                best_shape, best_votes = max(track.shape_votes.items(), key=lambda item: item[1])
+                # Require two agreeing frames before changing a label.  This
+                # is a saturating vote counter in the intended RTL tracker.
+                if best_votes >= 2 or track.stable_shape == "unknown":
+                    track.stable_shape = best_shape
+            if track.stable_shape in ("rectangle", "triangle", "circle"):
+                detection.shape = track.stable_shape
             track.detection = detection
             track.missed = 0
             track.stationary_frames = track.stationary_frames + 1 if movement < 1.5 else 0
@@ -162,13 +178,14 @@ class InspectionTracker:
         for track in visible:
             if (
                 not track.counted
-                and track.previous_y < self.count_line_y <= track.detection.cy
+                and track.previous_y < self.count_line_y <= track.detection.y
             ):
                 track.counted = True
                 self.total_count += 1
-                self.shape_counts[track.detection.shape] = (
-                    self.shape_counts.get(track.detection.shape, 0) + 1
-                )
+                if track.detection.shape in self.shape_counts:
+                    self.shape_counts[track.detection.shape] = (
+                        self.shape_counts.get(track.detection.shape, 0) + 1
+                    )
                 self.color_counts[track.detection.color] += 1
 
         events = self._events(visible)
@@ -179,9 +196,11 @@ class InspectionTracker:
         raw = {track.track_id: set() for track in visible}
         for track in visible:
             detection = track.detection
-            if detection.cx < self.safe_left:
+            left_limit = self.safe_left + self.edge_margin
+            right_limit = self.safe_right - self.edge_margin
+            if detection.x < left_limit:
                 raw[track.track_id].add("OUT_LEFT")
-            if detection.cx > self.safe_right:
+            if detection.x + detection.w > right_limit:
                 raw[track.track_id].add("OUT_RIGHT")
             if detection.shape in ("rectangle", "triangle") and detection.angle > self.tilt_limit:
                 raw[track.track_id].add("TILTED")
@@ -193,7 +212,8 @@ class InspectionTracker:
 
         for index, first in enumerate(visible):
             for second in visible[index + 1:]:
-                if edge_gap(first.detection, second.detection) < self.min_gap:
+                gap = edge_gap(first.detection, second.detection)
+                if 0 < gap < self.min_gap:
                     raw[first.track_id].add("TOO_CLOSE")
                     raw[second.track_id].add("TOO_CLOSE")
 

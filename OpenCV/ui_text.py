@@ -33,5 +33,8 @@ class ChineseTextRenderer:
         draw = ImageDraw.Draw(image)
         for text, position, size, bgr, bold in items:
             rgb = (int(bgr[2]), int(bgr[1]), int(bgr[0]))
-            draw.text(position, text, font=self.font(size, bold), fill=rgb)
+            # A 2160x3840 source is commonly previewed at quarter scale. A
+            # thin stroke keeps Chinese glyphs legible after that resize.
+            draw.text(position, text, font=self.font(size, bold), fill=rgb,
+                      stroke_width=max(0, int(size >= 16)), stroke_fill=(20, 20, 20))
         frame[:] = cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR)
