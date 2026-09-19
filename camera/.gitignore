@@ -1,0 +1,27 @@
+# ModelSim 仿真生成产物（sim/ 目录或根目录误跑产生）
+work/
+modelsim.ini
+transcript
+vish_stacktrace.vstf
+sim/work/
+sim/modelsim.ini
+sim/transcript
+sim/vsim.wlf
+*.wlf
+*.vcd
+
+# 仿真输入/输出数据（黄金文件与 RTL 输出，由脚本生成）
+sim/data/*.hex
+sim/data/*.png
+
+# TangDynasty 生成产物
+td_project/*_Runs/
+td_project/*.log
+td_project/*.logw
+*.bit
+*.bin
+*.db
+
+# Python 缓存
+__pycache__/
+*.pyc

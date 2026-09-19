@@ -1,0 +1,30 @@
+@echo off
+chcp 65001 > nul
+REM 完整验证流程：生成黄金 -> 编译 RTL -> 跑全部 testbench -> 比对
+REM 用法（在 camera\sim 目录下运行）：run_all.bat
+setlocal
+
+echo [1/4] 生成测试图与黄金...
+python scripts\golden_check.py || goto :err
+
+echo [2/4] 编译自研 RTL 与 testbench...
+if exist work rmdir /s /q work
+vlib work && vmap work work
+vlog -sv +acc ..\user_source\hdl_source\vision\rgb_to_gray.v ..\user_source\hdl_source\vision\line_buffer_3x3.v ..\user_source\hdl_source\vision\sobel_edge.v ..\user_source\hdl_source\vision\binary_threshold.v ..\user_source\hdl_source\vision\color_seg.v ..\user_source\hdl_source\vision\morphology.v ..\user_source\hdl_source\vision\blob_feature.v ..\user_source\hdl_source\vision\tracker.v ..\user_source\hdl_source\vision\osd_mixer.v || goto :err
+vlog -sv +acc .\tb\tb_rgb_to_gray.v .\tb\tb_sobel_edge.v .\tb\tb_smoke.v || goto :err
+
+echo [3/4] 运行 testbench...
+vsim -c -novopt work.tb_rgb_to_gray -do "run -all; quit -f" > nul
+vsim -c -novopt work.tb_sobel_edge -do "run -all; quit -f" > nul
+vsim -c -novopt work.tb_smoke      -do "run -all; quit -f" > nul
+
+echo [4/4] 比对 RTL 输出与黄金...
+python scripts\golden_check.py --compare || goto :err
+
+echo.
+echo === 验证完成 ===
+goto :eof
+
+:err
+echo 验证流程出错，见上方输出。
+exit /b 1
