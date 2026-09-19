@@ -20,7 +20,7 @@ import numpy as np
 
 # 与 OpenCV 参考模型同源导入
 HERE = os.path.dirname(os.path.abspath(__file__))
-PROJECT_OPENCV = os.path.join(HERE, "..", "..", "..", "Project", "OpenCV")
+PROJECT_OPENCV = os.path.join(HERE, "..", "..", "..", "OpenCV")
 sys.path.insert(0, PROJECT_OPENCV)
 from primitives import sobel_edges                      # noqa: E402
 
