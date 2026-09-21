@@ -23,12 +23,39 @@ RGB ──▶ color_seg ──▶ morphology ──▶ blob_feature ──▶ tr
 | `sobel_edge` | 3×3 Sobel 边缘检测 | ✅ 已验证（边界语义差异，见 §3） |
 | `binary_threshold` | 固定阈值二值化 | ✅ smoke 通过 |
 | `color_seg` | RGB 颜色分割 | ✅ smoke 通过 |
-| `morphology` | 3×3 开-闭-开形态学滤波 | ⚠️ 待修复（3×3 窗口对齐缺陷） |
+| `morphology` | 3×3 开-闭-开形态学滤波 | ⚠️ 功能已通过固定偏移对齐（`dx=-6,dy=-6`），顶层坐标补偿待做 |
 | `blob_feature` | 连通域面积 / 外接框 / 质心 | ✅ 已验证 |
 | `tracker` | 多目标跟踪与计数 | ✅ 已验证 |
 | `osd_mixer` | 跟踪结果叠加显示 | ✅ 已验证 |
 
 ## 2. 使用方式
+
+## 2.0 2026-09-21 仿真基线
+
+仿真基线位于 `D:\FPGA\Project\camera\sim`，必须从纯 ASCII 路径运行。当前 `run_all.bat` 可以完成 Python 黄金向量生成、ModelSim 编译、7 个 testbench 运行和比较；`golden_adv.py` 已将 morphology 纳入严格返回值，Sobel 的边界语义差异仍由 `golden_check.py` 单独报告。
+
+本次基线结果：
+
+| 模块 | 结果 |
+|---|---|
+| `rgb_to_gray` | 768/768 像素一致 |
+| `sobel_edge` | 内部区域 49/540 个边界语义差异 |
+| `binary_threshold`、`color_seg` | smoke 通过 |
+| `morphology` | 固定偏移 `(dx=-6,dy=-6)`；内部 308 点 0 失配，边界总面积不直接可比 |
+| `blob_feature` | 面积/外接框/质心一致 |
+| `tracker` | 10 帧 0 失配 |
+| `osd_mixer` | 768/768 像素一致 |
+
+当前正式顶层 `design_top_wrapper.v` 仍将 DDR 读回像素直接送入 `hdmi_mixer`；`vision/` 下模块尚未完成端到端接入。
+
+修复后的回归命令为：
+
+```powershell
+cd D:\FPGA\Project\camera\sim
+cmd /c run_all.bat
+```
+
+当前回归退出码为 0。`rtl_morph.hex` 已严格输出 768 个像素，morphology 在固定 `(dx=-6,dy=-6)` 空间偏移下内部 308 点全部一致；Sobel 的 49/540 个边界语义差异仍保留为下一项任务。
 
 ### 2.1 完整验证
 
@@ -105,7 +132,7 @@ python scripts\golden_adv.py --compare
 | `sobel_edge` | 梯度幅值 | 角点 1020、直边 510，与 OpenCV 一致 |
 | `sobel_edge` | 边界语义 | 内部区域 49/540 差异（9.07%），源于 BORDER_REPLICATE 与硬件屏蔽策略差异 |
 | `sobel_edge` | 空间偏移 | 固定流水延迟 (Δx, Δy) = (-3, -1)，连续视频流下不可见 |
-| `morphology` | 3×3 开-闭-开 | ⚠️ 窗口对齐缺陷已定位，未通过（见 §4） |
+| `morphology` | 3×3 开-闭-开 | ⚠️ 固定 `(6,6)` 空间偏移已验证，顶层坐标补偿待做 |
 | `blob_feature` | 面积/外接框/质心 | 307 / (0,2)-(31,22) / (15,11)，与 OpenCV 一致 |
 | `tracker` | 10 帧检测序列 | 0 失配 |
 | `osd_mixer` | 框/十字/线叠加 | 768/768 像素，差分 0 |
@@ -113,8 +140,7 @@ python scripts\golden_adv.py --compare
 
 ## 4. 下一步操作
 
-1. **修复 morphology 窗口对齐**：已定位 3×3 滑动窗口在级联时中心无法严格对齐当前输入坐标邻域（erode 的 `all9` 从未成立），需重写 `morph_op_3x3` 的行缓存 + 列移位时序，使窗口中心严格等于 `(x-1, y-1)`。
-2. **收敛 sobel 边界语义**：对齐 OpenCV `BORDER_REPLICATE` 或改用 BORDER_CONSTANT 屏蔽策略，消除 49 点边界差异。
-3. **顶层集成**：将 `vision` 子系统接入 `design_top_wrapper` 视频链路，完成端到端仿真与上板验证。
-4. **时序收敛**：综合并检查建立/保持时间、资源占用、关键路径延迟。
-5. **上板烧录**：生成 bitstream，连接 MIPI 摄像头与 HDMI 显示器，实地验证显示效果与跟踪性能。
+1. **补充 morphology pipeline 验证**：验证固定 `(6,6)` 空间偏移与 `de/frame_start` 在端到端链路中的对齐。
+2. **收敛 Sobel 边界语义**：选择 BORDER_REPLICATE 或固定零填充，并补充边界回归测试。
+3. **顶层集成**：将验证过的灰度/Sobel 或颜色分割链接入 `design_top_wrapper` 的 HDMI 前端，不替换官方 MIPI/DDR/PHY/IP。
+4. **时序收敛与上板**：综合检查资源/时序后，再连接 SC500 摄像头和 HDMI 显示器。

@@ -158,13 +158,12 @@ def compare_all(gray, mask):
     ok = True
 
     # ---- morphology ----
-    # 已知问题：6 级 morph_op_3x3 简单级联时，每级独立 x/y 计数器与级间
-    # 流水延迟不同步，导致输出存在级联坐标错位，无法与 OpenCV 黄金通过
-    # 整数平移对齐。此处单独报告（不计入总体 PASS），待修改 RTL。
+    # morphology 输出由 testbench 按 frame_start/de 收集完整的一帧；
+    # 允许固定流水造成的二维平移，但不允许功能差异。
     rtl = _read_ints(os.path.join(DATA, "rtl_morph.hex"))
     gold = _read_ints(os.path.join(DATA, "golden_morph.hex"))
     if rtl and gold:
-        compare_morph(rtl, gold)
+        ok &= compare_morph(rtl, gold)
     else:
         print("morph: (缺少 rtl_morph.hex / golden_morph.hex，跳过)")
 
@@ -198,9 +197,10 @@ def compare_all(gray, mask):
 
 
 def compare_morph(rtl, gold):
-    """形态学输出比对：在整数偏移空间搜索最小失配，若找不到零失配对齐
-    则报告疑似级联坐标错位（不计入总体 PASS）。"""
-    from collections import Counter
+    """Compare morphology after searching the fixed spatial pipeline offset."""
+    if len(rtl) < N or len(gold) < N:
+        print(f"  morph: incomplete output rtl={len(rtl)} gold={len(gold)}")
+        return False
     r0 = np.asarray(rtl[:N], dtype=np.uint8)
     g0 = np.asarray(gold[:N], dtype=np.uint8)
     # 前景面积对比（功能正确性粗判）
@@ -224,14 +224,15 @@ def compare_morph(rtl, gold):
             if total >= 100 and (best is None or mism < best[0]):
                 best = (mism, total, dx, dy)
     if best is None:
-        print("  morph: 无有效对齐窗口，疑似级联坐标错位（待修改 RTL）")
+        print("  morph: no valid comparison window")
+        return False
     else:
         mism, total, dx, dy = best
         pct = 100.0 * mism / max(total, 1)
         status = "PASS" if mism == 0 else "MISMATCH"
         print(f"  morph: internal={total} offset=(dx={dx},dy={dy}) "
               f"mismatched={mism} ({pct:.2f}%) {status}")
-    return False  # 当前不计入总体 PASS
+        return mism == 0
 
 
 def compare_osd(rtl, gold):
