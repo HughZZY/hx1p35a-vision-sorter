@@ -1,0 +1,18 @@
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt work.tb_tracker -do "run -all; quit -f" 
+# Start time: 20:03:08 on Sep 21,2026
+# Loading sv_std.std
+# Loading work.tb_tracker
+# Loading work.tracker
+# run -all
+# tb_tracker done: count=1 present=1
+# ** Note: $stop    : ./tb/tb_tracker.v(71)
+#    Time: 236 ns  Iteration: 0  Instance: /tb_tracker
+# Break in Module tb_tracker at ./tb/tb_tracker.v line 71
+# Stopped at ./tb/tb_tracker.v line 71
+#  quit -f
+# End time: 20:03:09 on Sep 21,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0

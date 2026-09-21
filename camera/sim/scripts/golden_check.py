@@ -32,6 +32,16 @@ IM_W = 32
 IM_H = 24
 
 
+def sobel_zero_pad(gray, threshold=120):
+    """Sobel reference with the RTL boundary contract: zero outside frame."""
+    gx = cv2.Sobel(gray, cv2.CV_16S, 1, 0, ksize=3,
+                   borderType=cv2.BORDER_CONSTANT)
+    gy = cv2.Sobel(gray, cv2.CV_16S, 0, 1, ksize=3,
+                   borderType=cv2.BORDER_CONSTANT)
+    mag = np.abs(gx).astype(np.int32) + np.abs(gy).astype(np.int32)
+    return (mag > threshold).astype(np.uint8) * 255
+
+
 def gen_test_image(w=IM_W, h=IM_H):
     """生成测试图。返回 RGB 语义数组：R=img[...,0], G=img[...,1], B=img[...,2]。
 
@@ -99,17 +109,20 @@ def main():
         gold_gray  = _read_hex_opt(os.path.join(DATA, "golden_gray.hex"))
         gold_sobel = _read_hex_opt(os.path.join(DATA, "golden_sobel.hex"))
 
+        ok = True
         if rtl_gray is not None and gold_gray is not None:
             print("== gray ==")
-            _report(rtl_gray, gold_gray, "gray")
+            ok = _report(rtl_gray, gold_gray, "gray") and ok
         else:
             print("== gray ==  (跳过：缺少 rtl_gray.hex 或 golden_gray.hex）")
+            ok = False
         if rtl_sobel is not None and gold_sobel is not None:
             print("== sobel ==")
-            _report_sobel(rtl_sobel, gold_sobel, "sobel")
+            ok = _report_sobel(rtl_sobel, gold_sobel, "sobel") and ok
         else:
             print("== sobel ==  (跳过：缺少 rtl_sobel.hex）")
-        return
+            ok = False
+        return ok
 
     # RTL 输入：每像素 "RRGGBB"（R 高 8bit，B 低 8bit），与 rgb_to_gray 的
     # I_r=pix[23:16], I_g=pix[15:8], I_b=pix[7:0] 一一对应。
@@ -124,8 +137,10 @@ def main():
     # Sobel 黄金：存完整 OpenCV Sobel（BORDER_REPLICATE）。RTL sobel 的窗口中心
     # 相对输入有固定流水延迟，比对时在 golden_check.py --compare 里做自动
     # 整数偏移搜索 + 内部区域比对（边界 2 像素因 replicate/屏蔽语义差异而忽略）。
-    edges_full, mag_full = sobel_edges(gray_ref, threshold=120)
+    edges_full = sobel_zero_pad(gray_ref, threshold=120)
     write_hex(os.path.join(DATA, "golden_sobel.hex"), edges_full)
+    replicate_edges, _ = sobel_edges(gray_ref, threshold=120)
+    write_hex(os.path.join(DATA, "golden_sobel_replicate.hex"), replicate_edges)
 
     # 同时写灰度输入（供 sobel 与形态学等模块直接消费）
     write_hex(os.path.join(DATA, "input_gray.hex"), gray_ref)
@@ -144,20 +159,20 @@ def _report_sobel(rtl, gold, name):
     dx, dy = -3, -1
     mism = 0
     total = 0
-    for y in range(2, IM_H - 2):
-        for x in range(2, IM_W - 2):
+    for y in range(IM_H):
+        for x in range(IM_W):
             yy, xx = y + dy, x + dx
-            if not (0 <= yy < IM_H and 0 <= xx < IM_W):
-                continue
             total += 1
-            if rtl[y, x] != gold[yy, xx]:
+            expected = gold[yy, xx] if 0 <= yy < IM_H and 0 <= xx < IM_W else 0
+            if rtl[y, x] != expected:
                 mism += 1
     pct = 100.0 * mism / max(total, 1)
     status = "PASS" if mism == 0 else "MISMATCH"
     print(f"  {name}: internal region={total}  fixed_offset=(dx={dx},dy={dy})  "
           f"mismatched={mism}  ({pct:.2f}%)  {status}")
     if mism:
-        print(f"    （剩余差异主要来自边界 replicate/屏蔽语义与斜边的亚像素对齐）")
+        print("    （零填充边界或固定流水坐标仍有差异）")
+    return mism == 0
 
 
 def _report(rtl, gold, name):
@@ -174,7 +189,10 @@ def _report(rtl, gold, name):
         idx = np.nonzero(diff)[0][:5]
         for i in idx:
             print(f"    px[{i//IM_W},{i%IM_W}] rtl={rtl[i]} gold={gold[i]}")
+    return nz == 0
 
 
 if __name__ == "__main__":
-    main()
+    result = main()
+    if "--compare" in sys.argv:
+        sys.exit(0 if result else 1)

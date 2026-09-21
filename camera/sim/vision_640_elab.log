@@ -1,0 +1,23 @@
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt work.tb_vision_640_elab -do "run -all; quit -f" 
+# Start time: 20:03:15 on Sep 21,2026
+# Loading sv_std.std
+# Loading work.tb_vision_640_elab
+# Loading work.vision_pipeline
+# Loading work.rgb_to_gray
+# Loading work.color_seg
+# Loading work.binary_threshold
+# Loading work.morphology
+# Loading work.blob_feature
+# Loading work.tracker
+# Loading work.osd_mixer
+# Loading work.morph_op_3x3
+# run -all
+# tb_vision_640_elab PASS
+# ** Note: $finish    : ./tb/tb_vision_640_elab.v(9)
+#    Time: 40 ns  Iteration: 0  Instance: /tb_vision_640_elab
+# End time: 20:03:15 on Sep 21,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0

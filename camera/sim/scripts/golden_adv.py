@@ -166,6 +166,7 @@ def compare_all(gray, mask):
         ok &= compare_morph(rtl, gold)
     else:
         print("morph: (缺少 rtl_morph.hex / golden_morph.hex，跳过)")
+        ok = False
 
     # ---- blob_feature ----
     if os.path.exists(os.path.join(DATA, "rtl_blob.txt")):
@@ -177,12 +178,14 @@ def compare_all(gray, mask):
               f"{'PASS' if match else 'MISMATCH'}")
     else:
         print("blob: (缺少 rtl_blob.txt，跳过)")
+        ok = False
 
     # ---- tracker ----
     if os.path.exists(os.path.join(DATA, "rtl_tracker.txt")):
         ok &= compare_tracker()
     else:
         print("tracker: (缺少 rtl_tracker.txt，跳过)")
+        ok = False
 
     # ---- osd_mixer ----
     if os.path.exists(os.path.join(DATA, "rtl_osd.hex")):
@@ -191,6 +194,7 @@ def compare_all(gray, mask):
         ok &= compare_osd(rtl_osd, gold_osd)
     else:
         print("osd: (缺少 rtl_osd.hex，跳过)")
+        ok = False
 
     print("=== advance compare %s ===" % ("PASS" if ok else "FAIL"))
     return ok

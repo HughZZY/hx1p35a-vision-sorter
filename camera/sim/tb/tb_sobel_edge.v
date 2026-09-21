@@ -58,16 +58,14 @@ module tb_sobel_edge;
         for (i = 0; i < N; i = i + 1) begin
             gray_in = mem[i];
             @(posedge clk);
-            edge_cap = edge_out;
-            #1;
+            #1 edge_cap = edge_out;
             $fwrite(fout, "%02X\n", edge_cap);
         end
 
         // 冲尾部
         de = 0;
         @(posedge clk);
-        edge_cap = edge_out;
-        #1;
+        #1 edge_cap = edge_out;
         $fwrite(fout, "%02X\n", edge_cap);
 
         #40;

@@ -1,0 +1,23 @@
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt work.tb_vision_edgecases -do "run -all; quit -f" 
+# Start time: 20:03:12 on Sep 21,2026
+# Loading sv_std.std
+# Loading work.tb_vision_edgecases
+# Loading work.vision_pipeline
+# Loading work.rgb_to_gray
+# Loading work.color_seg
+# Loading work.binary_threshold
+# Loading work.morphology
+# Loading work.blob_feature
+# Loading work.tracker
+# Loading work.osd_mixer
+# Loading work.morph_op_3x3
+# run -all
+# tb_vision_edgecases PASS valid=9 fs=1 fe=1
+# ** Note: $finish    : ./tb/tb_vision_edgecases.v(36)
+#    Time: 655 ns  Iteration: 1  Instance: /tb_vision_edgecases
+# End time: 20:03:12 on Sep 21,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0

@@ -1,0 +1,18 @@
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt work.tb_sobel_edge -do "run -all; quit -f" 
+# Start time: 20:03:05 on Sep 21,2026
+# Loading sv_std.std
+# Loading work.tb_sobel_edge
+# Loading work.sobel_edge
+# run -all
+# tb_sobel_edge done
+# ** Note: $stop    : ./tb/tb_sobel_edge.v(74)
+#    Time: 15446 ns  Iteration: 0  Instance: /tb_sobel_edge
+# Break in Module tb_sobel_edge at ./tb/tb_sobel_edge.v line 74
+# Stopped at ./tb/tb_sobel_edge.v line 74
+#  quit -f
+# End time: 20:03:05 on Sep 21,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0

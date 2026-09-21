@@ -1,0 +1,18 @@
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt work.tb_osd -do "run -all; quit -f" 
+# Start time: 20:03:09 on Sep 21,2026
+# Loading sv_std.std
+# Loading work.tb_osd
+# Loading work.osd_mixer
+# run -all
+# tb_osd done: 768 pixels
+# ** Note: $stop    : ./tb/tb_osd.v(82)
+#    Time: 15396 ns  Iteration: 0  Instance: /tb_osd
+# Break in Module tb_osd at ./tb/tb_osd.v line 82
+# Stopped at ./tb/tb_osd.v line 82
+#  quit -f
+# End time: 20:03:10 on Sep 21,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0
