@@ -19,7 +19,8 @@ module blob_feature #(
     parameter integer IMG_W    = 1024,
     parameter integer IMG_H    = 600,
     parameter integer PIX_W    = 32,   // 面积/矩累加位宽
-    parameter integer COORD_W  = 11    // 坐标位宽（>= log2(IMG_W/H)）
+    parameter integer COORD_W  = 11,   // 坐标位宽（>= log2(IMG_W/H)）
+    parameter integer FAST_CENTROID = 0
 )(
     input  wire            I_clk,
     input  wire            I_rst_n,
@@ -77,8 +78,14 @@ module blob_feature #(
                 O_area  <= acc_area;
                 O_x_min <= x_min; O_y_min <= y_min;
                 O_x_max <= x_max; O_y_max <= y_max;
-                O_cx    <= acc_sumx[PIX_W-1:0] / acc_area;
-                O_cy    <= acc_sumy[PIX_W-1:0] / acc_area;
+                if (FAST_CENTROID) begin
+                    O_cx <= x_min + ((x_max - x_min) >> 1);
+                    O_cy <= y_min + ((y_max - y_min) >> 1);
+                end
+                else begin
+                    O_cx <= acc_sumx[PIX_W-1:0] / acc_area;
+                    O_cy <= acc_sumy[PIX_W-1:0] / acc_area;
+                end
                 O_valid <= 1;
             end
             else begin

@@ -5,7 +5,8 @@ module vision_pipeline #(
     parameter integer IMG_W = 32,
     parameter integer IMG_H = 24,
     parameter integer COORD_W = 11,
-    parameter integer MORPH_DELAY = 6
+    parameter integer MORPH_DELAY = 6,
+    parameter integer FAST_CENTROID = 0
 )(
     input  wire I_clk,
     input  wire I_rst_n,
@@ -24,7 +25,7 @@ module vision_pipeline #(
     output reg  O_frame_end,
     output reg  [COORD_W-1:0] O_x,
     output reg  [COORD_W-1:0] O_y,
-    output reg  [23:0] O_rgb,
+    output wire [23:0] O_rgb,
     output wire [31:0] O_area,
     output wire [COORD_W-1:0] O_x_min, O_y_min, O_x_max, O_y_max,
     output wire [COORD_W-1:0] O_cx, O_cy,
@@ -82,7 +83,8 @@ module vision_pipeline #(
     wire [31:0] area;
     wire [COORD_W-1:0] bx0, by0, bx1, by1, cx, cy;
     wire feature_valid;
-    blob_feature #(.IMG_W(IMG_W), .IMG_H(IMG_H), .COORD_W(COORD_W)) u_blob(
+    blob_feature #(.IMG_W(IMG_W), .IMG_H(IMG_H), .COORD_W(COORD_W),
+        .FAST_CENTROID(FAST_CENTROID)) u_blob(
         .I_clk(I_clk), .I_rst_n(I_rst_n), .I_de(morph_de), .I_mask(morph_mask),
         .I_x(x_pipe[MORPH_DELAY]), .I_y(y_pipe[MORPH_DELAY]),
         .I_frame_end(fe_pipe[MORPH_DELAY]), .I_frame_start(morph_fs),

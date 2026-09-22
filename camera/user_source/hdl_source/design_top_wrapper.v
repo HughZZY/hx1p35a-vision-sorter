@@ -152,6 +152,17 @@ module design_top_wrapper (
     wire[23:0]  S_hdmi_out_data;
 
     wire[23:0]  S_video_rd_data;
+    wire        S_vision_rd_req;
+    wire        S_vision_de;
+    wire        S_vision_fs;
+    wire        S_vision_last;
+    wire        S_vision_fe;
+    wire        S_vision_hsync;
+    wire        S_vision_vsync;
+    wire[23:0]  S_vision_rgb;
+    wire[31:0]  S_vision_area;
+    wire        S_vision_present;
+    wire[31:0]  S_vision_count;
     reg         S_dbg_raw_seen;
     reg         S_dbg_isp_seen;
     reg         S_dbg_ddr_wr_seen;
@@ -556,7 +567,8 @@ u_uial2axis (
 
 image_correction #(
     .DATA_WIDTH(40)
-)(
+)
+u_image_correction (
     .I_clk   		(S_csi_rx_clk),
     .I_rst_n 		(S_rst_n),
 					
@@ -663,6 +675,33 @@ isp_top u_isp_top (
         .O_vdieo_data        ( S_video_rd_data      )
     );
 
+    // The vision chain runs after DDR readback in the HDMI pixel clock domain.
+    // This keeps the camera/CSI and DDR write domains unchanged.
+    vision_hdmi_adapter #(
+        .IMG_W(1024), .IMG_H(600), .COORD_W(11), .PIPE_DELAY(6)
+    ) u_vision_hdmi_adapter (
+        .I_clk          ( S_hdmi_pixel_clk ),
+        .I_rst_n        ( S_hdmi_rst_n ),
+        .I_de           ( S_hdmi_de ),
+        .I_frame_start  ( S_hdmi_user ),
+        .I_line_end     ( S_hdmi_last ),
+        .I_frame_end    ( S_hdmi_last ),
+        .I_hsync        ( S_hdmi_hsync ),
+        .I_vsync        ( S_hdmi_vsync ),
+        .I_rgb          ( S_video_rd_data ),
+        .O_rd_req       ( S_vision_rd_req ),
+        .O_de           ( S_vision_de ),
+        .O_frame_start  ( S_vision_fs ),
+        .O_line_end     ( S_vision_last ),
+        .O_frame_end    ( S_vision_fe ),
+        .O_hsync        ( S_vision_hsync ),
+        .O_vsync        ( S_vision_vsync ),
+        .O_rgb          ( S_vision_rgb ),
+        .O_area         ( S_vision_area ),
+        .O_track_present( S_vision_present ),
+        .O_count        ( S_vision_count )
+    );
+
 
 
     mc_to_user_interface u_mc_to_user_interface(
@@ -758,14 +797,15 @@ isp_top u_isp_top (
     )u_hdmi_mixer(
         .I_clk           ( S_hdmi_pixel_clk   ),
         .I_rst_n         ( S_hdmi_rst_n       ),
-        .I_video_vsync   ( S_hdmi_vsync       ),
-        .I_video_hsync   ( S_hdmi_hsync       ),
-        .I_video_de      ( S_hdmi_de          ),
-        .I_video_user    ( S_hdmi_user        ),
-        .I_video_last    ( S_hdmi_last        ),
+        .I_video_vsync   ( S_vision_vsync     ),
+        .I_video_hsync   ( S_vision_hsync     ),
+        .I_video_de      ( S_vision_de        ),
+        .I_video_user    ( S_vision_fs        ),
+        .I_video_last    ( S_vision_last      ),
+        .I_video_rd_req  ( S_vision_rd_req    ),
         .I_debug_status  ( S_hdmi_debug_status),
         .O_video_rd_en   ( S_hdmi_window_rd_en),
-        .I_video_rd_data ( S_video_rd_data    ),
+        .I_video_rd_data ( S_vision_rgb       ),
         .O_hdmi_vsync    ( S_hdmi_out_vsync   ),
         .O_hdmi_hsync    ( S_hdmi_out_hsync   ),
         .O_hdmi_de       ( S_hdmi_out_de      ),

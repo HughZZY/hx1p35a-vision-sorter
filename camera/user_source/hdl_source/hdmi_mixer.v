@@ -13,6 +13,7 @@ module hdmi_mixer #(
     input wire        I_video_de,
     input wire        I_video_user,
     input wire        I_video_last,
+    input wire        I_video_rd_req,
 
     input wire[3:0]   I_debug_status,
 
@@ -36,7 +37,7 @@ module hdmi_mixer #(
     reg [11:0] S_x;
     reg [11:0] S_y;
 
-    assign O_video_rd_en = I_video_de;
+    assign O_video_rd_en = I_video_rd_req;
 
     always @(posedge I_clk or negedge I_rst_n) begin
         if(!I_rst_n) begin
