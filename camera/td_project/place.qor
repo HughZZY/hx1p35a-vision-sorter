@@ -2,34 +2,34 @@
 | QoR metrics               |         value               |
 -----------------------------------------------------------
 | Timing                    |                             |
-|     Setup WNS             |         2787                |
+|     Setup WNS             |         2728                |
 |     Setup TNS             |            0                |
 |     Num of violated S-EP  |            0                |
-|     FMAX                  |   944.287MHz                |
+|     FMAX                  |   894.454MHz                |
 |     SWNS path clock period |       3846ps                |
-|     Hold WNS              |         -284                |
-|     Hold TNS              |       -80048                |
-|     Num of violated H-EP  |          573                |
+|     Hold WNS              |         -275                |
+|     Hold TNS              |       -81249                |
+|     Num of violated H-EP  |          585                |
 -----------------------------------------------------------
 | Routing Resource          |                             |
-|     Wire length           |      1374659                |
-|     Route Net Num         |        22291                |
-|     DontRoute Net Num     |        10002                |
-|     RouteSinks Num        |        69687                |
+|     Wire length           |      1378562                |
+|     Route Net Num         |        22368                |
+|     DontRoute Net Num     |        10306                |
+|     RouteSinks Num        |        71583                |
 -----------------------------------------------------------
 | Utilization               |                             |
-|     #slices               |        13655                |
-|     slices percentage     |       64.36%                |
+|     #slices               |        13710                |
+|     slices percentage     |       64.62%                |
 |     #RAMs                 |           37                |
-|     #DSPs                 |            8                |
+|     #DSPs                 |           11                |
 |     #DRAMHARDCON          |          133                |
 -----------------------------------------------------------
 | Congestion                |                             |
-|     Top 1% tile util      |           71                |
-|     Top 1% tile avg util  |       77.39%                |
+|     Top 1% tile util      |           68                |
+|     Top 1% tile avg util  |       75.66%                |
 |     Over 100% util #tile  |            0                |
 |     Max level             |            1                |
-|     Window                |  [ 15  46] - [ 16  47]      |
+|     Window                |  [ 11  20] - [ 13  21]      |
 -----------------------------------------------------------
 Report place stage QoR done.
 

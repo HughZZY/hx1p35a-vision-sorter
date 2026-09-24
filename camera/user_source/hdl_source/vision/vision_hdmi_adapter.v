@@ -50,11 +50,13 @@ module vision_hdmi_adapter #(
 
     vision_pipeline #(
         .IMG_W(IMG_W), .IMG_H(IMG_H), .COORD_W(COORD_W), .MORPH_DELAY(PIPE_DELAY),
-        .FAST_CENTROID(1)
+        .FAST_CENTROID(1), .DISPLAY_MASK(1), .INVERT_BINARY(1)
     ) u_pipeline (
         .I_clk(I_clk), .I_rst_n(I_rst_n), .I_de(I_de),
         .I_frame_start(I_frame_start), .I_frame_end(frame_end_token),
-        .I_x(px), .I_y(py), .I_rgb(I_rgb), .I_color_mode(1'b1),
+        // Gray threshold detection build: use grayscale mask instead of RGB
+        // color segmentation while preserving the camera image on HDMI.
+        .I_x(px), .I_y(py), .I_rgb(I_rgb), .I_color_mode(1'b0),
         .I_gray_threshold(8'd96), .I_line_x(line_x_const), .I_line_en(1'b1),
         .O_de(pipeline_de), .O_frame_start(pipeline_fs), .O_frame_end(pipeline_fe),
         .O_x(pipeline_x), .O_y(pipeline_y), .O_rgb(pipeline_rgb),

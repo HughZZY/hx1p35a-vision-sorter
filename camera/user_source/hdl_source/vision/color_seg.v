@@ -35,18 +35,14 @@ module color_seg #(
     output reg  [1:0]       O_color
 );
 
-    // 无符号通道差（扩大 1bit 防下溢）
-    wire [WIDTH:0] r_minus_g = {1'b0, I_r} - {1'b0, I_g};
-    wire [WIDTH:0] r_minus_b = {1'b0, I_r} - {1'b0, I_b};
-    wire [WIDTH:0] g_minus_r = {1'b0, I_g} - {1'b0, I_r};
-    wire [WIDTH:0] g_minus_b = {1'b0, I_g} - {1'b0, I_b};
-    wire [WIDTH:0] b_minus_r = {1'b0, I_b} - {1'b0, I_r};
-    wire [WIDTH:0] b_minus_g = {1'b0, I_b} - {1'b0, I_g};
-
-    // 各色判据
-    wire is_red   = (r_minus_g > TH_RED_GB) && (r_minus_b > TH_RED_GB);
-    wire is_green = (g_minus_r > TH_GREEN)  && (g_minus_b > TH_GREEN);
-    wire is_blue  = (b_minus_r > TH_BLUE_R) && (b_minus_g > TH_BLUE_G);
+    // Compare with widened sums. Unsigned subtraction would wrap negative
+    // differences to a large positive value and classify background pixels.
+    wire is_red   = ({1'b0, I_r} > ({1'b0, I_g} + TH_RED_GB)) &&
+                    ({1'b0, I_r} > ({1'b0, I_b} + TH_RED_GB));
+    wire is_green = ({1'b0, I_g} > ({1'b0, I_r} + TH_GREEN)) &&
+                    ({1'b0, I_g} > ({1'b0, I_b} + TH_GREEN));
+    wire is_blue  = ({1'b0, I_b} > ({1'b0, I_r} + TH_BLUE_R)) &&
+                    ({1'b0, I_b} > ({1'b0, I_g} + TH_BLUE_G));
 
     assign O_red   = is_red;
     assign O_green = is_green && !is_red;      // 红优先

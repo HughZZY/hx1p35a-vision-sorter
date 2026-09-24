@@ -3,7 +3,7 @@ Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
 # 10.3c
 
 # vsim -c -novopt work.tb_smoke -do "run -all; quit -f" 
-# Start time: 18:00:56 on Sep 22,2026
+# Start time: 20:29:20 on Sep 24,2026
 # Loading sv_std.std
 # Loading work.tb_smoke
 # Loading work.color_seg
@@ -15,5 +15,5 @@ Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
 # Break in Module tb_smoke at ./tb/tb_smoke.v line 59
 # Stopped at ./tb/tb_smoke.v line 59
 #  quit -f
-# End time: 18:00:56 on Sep 22,2026, Elapsed time: 0:00:00
+# End time: 20:29:20 on Sep 24,2026, Elapsed time: 0:00:00
 # Errors: 0, Warnings: 0

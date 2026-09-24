@@ -2,7 +2,7 @@
 | QoR metrics               |         value               |
 -----------------------------------------------------------
 | Timing                    |                             |
-|     Setup WNS             |         2135                |
+|     Setup WNS             |         2061                |
 |     Setup TNS             |            0                |
 |     Num of violated S-EP  |            0                |
 |     Hold WNS              |           20                |
@@ -10,13 +10,13 @@
 |     Num of violated H-EP  |            0                |
 -----------------------------------------------------------
 | Routing Resource          |                             |
-|     Wire length           |      2876272                |
+|     Wire length           |      2949488                |
 -----------------------------------------------------------
 | Utilization               |                             |
-|     #slices               |        13655                |
-|     slices percentage     |       64.36%                |
+|     #slices               |        13710                |
+|     slices percentage     |       64.62%                |
 |     #RAMs                 |           37                |
-|     #DSPs                 |            8                |
+|     #DSPs                 |           11                |
 |     #DRAMHARDCON          |          133                |
 -----------------------------------------------------------
 Report route stage QoR done.

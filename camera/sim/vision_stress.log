@@ -3,10 +3,11 @@ Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
 # 10.3c
 
 # vsim -c -novopt work.tb_vision_stress -do "run -all; quit -f" 
-# Start time: 18:01:00 on Sep 22,2026
+# Start time: 20:29:25 on Sep 24,2026
 # Loading sv_std.std
 # Loading work.tb_vision_stress
 # Loading work.vision_pipeline
+# Loading work.sobel_edge
 # Loading work.rgb_to_gray
 # Loading work.color_seg
 # Loading work.binary_threshold
@@ -14,10 +15,14 @@ Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
 # Loading work.blob_feature
 # Loading work.tracker
 # Loading work.osd_mixer
+# Loading work.logo_osd
 # Loading work.morph_op_3x3
+# ** Warning: (vsim-3015) ../user_source/hdl_source/vision/vision_pipeline.v(70): [PCDPC] - Port size (1) does not match connection size (32) for port 'I_invert'. The port definition is at: ../user_source/hdl_source/vision/binary_threshold.v(38).
+# 
+#         Region: /tb_vision_stress/dut/u_threshold
 # run -all
 # tb_vision_stress PASS frames=100 valid=3182 fs=103 fe=102
 # ** Note: $finish    : ./tb/tb_vision_stress.v(52)
 #    Time: 35375 ns  Iteration: 1  Instance: /tb_vision_stress
-# End time: 18:01:01 on Sep 22,2026, Elapsed time: 0:00:01
-# Errors: 0, Warnings: 0
+# End time: 20:29:25 on Sep 24,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 1

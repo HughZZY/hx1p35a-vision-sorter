@@ -54,6 +54,9 @@ module osd_mixer #(
     localparam [23:0] C_BOX    = 24'h00FF00;   // 绿色框
     localparam [23:0] C_CROSS  = 24'hFF0000;   // 红色十字
     localparam [23:0] C_LINE   = 24'hFFFF00;   // 黄色检测线
+    localparam [23:0] C_LOGO   = 24'h18264A;
+    wire logo_hit;
+    logo_osd u_logo(.I_x(I_x), .I_y(I_y), .O_hit(logo_hit));
 
     // 框命中（任意框的边界）
     wire on_box0 = I_box_vld[0] &&
@@ -95,6 +98,7 @@ module osd_mixer #(
             if (on_box)      O_pix <= C_BOX;
             else if (on_cross) O_pix <= C_CROSS;
             else if (on_line)  O_pix <= C_LINE;
+            else if (logo_hit) O_pix <= C_LOGO;
             else             O_pix <= I_pix;
         end
     end
