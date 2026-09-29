@@ -1,0 +1,1 @@
+modelsim -do ./1_start_sim.do
