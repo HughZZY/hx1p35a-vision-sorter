@@ -17,6 +17,13 @@ vlog -sv +acc ../user_source/hdl_source/vision/morphology.v
 vlog -sv +acc ../user_source/hdl_source/vision/blob_feature.v
 vlog -sv +acc ../user_source/hdl_source/vision/tracker.v
 vlog -sv +acc ../user_source/hdl_source/vision/osd_mixer.v
+vlog -sv +acc ../user_source/hdl_source/vision/logo_osd.v
+vlog -sv +acc ../user_source/hdl_source/vision/vision_pipeline.v
+vlog -sv +acc ../user_source/hdl_source/vision/vision_hdmi_adapter.v
+
+# 按键切换所需：板卡现成消抖模块 + 新增模式控制器
+vlog -sv +acc ../user_source/hdl_source/key_remove_shakes.v
+vlog -sv +acc ../user_source/hdl_source/vision/vision_mode_ctrl.v
 
 # 编译 testbench
 vlog -sv +acc ./tb/tb_rgb_to_gray.v
@@ -26,5 +33,6 @@ vlog -sv +acc ./tb/tb_morphology.v
 vlog -sv +acc ./tb/tb_blob.v
 vlog -sv +acc ./tb/tb_tracker.v
 vlog -sv +acc ./tb/tb_osd.v
+vlog -sv +acc ./tb/tb_mode_switch.v
 
 quit -f

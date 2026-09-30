@@ -9,7 +9,8 @@ module design_top_wrapper (
     output wire       O_cam_24m,
     output wire       O_cam_rst,
       
-    inout wire [1:0]  I_button,
+    // 4 个按键，上拉低有效。引脚见 constraints_source/pin.adc
+    inout wire [3:0]  I_button,
 
     output wire       O_screen_pwm,
     output wire       O_tmds_ch0_p,
@@ -163,6 +164,11 @@ module design_top_wrapper (
     wire[31:0]  S_vision_area;
     wire        S_vision_present;
     wire[31:0]  S_vision_count;
+
+    // 按键算法切换：I_button[0]=上一个算法，I_button[1]=下一个算法，
+    // I_button[3:2] 预留（建议后续接阈值 +/-）
+    wire [2:0]  S_vision_mode;
+    wire [3:0]  S_key_trig;
     reg         S_dbg_raw_seen;
     reg         S_dbg_isp_seen;
     reg         S_dbg_ddr_wr_seen;
@@ -442,10 +448,12 @@ module design_top_wrapper (
 	
 
   
+  // 按键已全部分配给视觉算法切换，此处禁用 ae_set 的按键调 AE/idelay。
+  // 如需恢复现场调 AE，把 .I_btn 改回 {I_button,2'b11} 即可（注意位宽）。
   ae_set u_ae_set (
       .I_clk(S_24m_clk),
       .I_rst(~S_rst_n),
-      .I_btn({I_button,2'b11}),
+      .I_btn(4'b1111),
       .I_cam_cfg_done(S_cam_cfg_done),
       .I_ae_cfg_done(S_ae_cfg_done),
       .O_ae_req(S_ae_req),
@@ -675,6 +683,18 @@ isp_top u_isp_top (
         .O_vdieo_data        ( S_video_rd_data      )
     );
 
+    // 按键消抖与算法模式循环。工作在 HDMI 像素时钟域，模式值交给
+    // vision_hdmi_adapter 在帧首锁存，因此按键不会造成半帧混合。
+    vision_mode_ctrl #(
+        .MODE_MAX(5)
+    ) u_vision_mode_ctrl (
+        .I_clk          ( S_hdmi_pixel_clk ),
+        .I_rst_n        ( S_hdmi_rst_n ),
+        .I_key          ( I_button ),
+        .O_mode         ( S_vision_mode ),
+        .O_key_trig     ( S_key_trig )
+    );
+
     // The vision chain runs after DDR readback in the HDMI pixel clock domain.
     // This keeps the camera/CSI and DDR write domains unchanged.
     vision_hdmi_adapter #(
@@ -689,6 +709,8 @@ isp_top u_isp_top (
         .I_hsync        ( S_hdmi_hsync ),
         .I_vsync        ( S_hdmi_vsync ),
         .I_rgb          ( S_video_rd_data ),
+        .I_mode         ( S_vision_mode ),
+        .I_threshold    ( 8'd96 ),
         .O_rd_req       ( S_vision_rd_req ),
         .O_de           ( S_vision_de ),
         .O_frame_start  ( S_vision_fs ),

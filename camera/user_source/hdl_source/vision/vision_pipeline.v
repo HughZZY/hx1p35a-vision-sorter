@@ -1,6 +1,9 @@
 // Streaming digital vision chain used by simulation and as the integration
 // boundary for the board design.  The physical MIPI/DDR/HDMI path stays out
 // of this module; it consumes and produces one RGB pixel per valid clock.
+//
+// 算法模式由运行时端口 I_display_mode 选择，不再依赖编译期参数，因此
+// 原先分散在多个 bitstream 里的显示/检测组合可以合并进同一个镜像。
 module vision_pipeline #(
     parameter integer IMG_W = 32,
     parameter integer IMG_H = 24,
@@ -8,10 +11,10 @@ module vision_pipeline #(
     parameter integer MORPH_DELAY = 6,
     parameter integer FAST_CENTROID = 0,
     parameter integer MIN_AREA = 256,
-    parameter integer DISPLAY_GRAY = 0,
-    parameter integer DISPLAY_MASK = 0,
-    parameter integer DISPLAY_EDGE = 0,
-    parameter integer INVERT_BINARY = 0
+    // Sobel 保持编译期开关：9.24 烧录记录中把它接入常驻路径会触发 TD
+    // 打包断言 SYN-4009（Pack 158 carry chain into lslice），因此不参与
+    // 按键循环，默认关闭，仅在需要单独验证边缘输出时手动打开。
+    parameter integer DISPLAY_EDGE = 0
 )(
     input  wire I_clk,
     input  wire I_rst_n,
@@ -21,6 +24,8 @@ module vision_pipeline #(
     input  wire [COORD_W-1:0] I_x,
     input  wire [COORD_W-1:0] I_y,
     input  wire [23:0] I_rgb,
+    // 运行时算法模式，由 vision_mode_ctrl 给出、vision_hdmi_adapter 在帧首锁存
+    input  wire [2:0] I_display_mode,
     input  wire I_color_mode,
     input  wire [7:0] I_gray_threshold,
     input  wire [COORD_W-1:0] I_line_x,
@@ -39,6 +44,22 @@ module vision_pipeline #(
     output wire [31:0] O_count,
     output wire [7:0] O_stationary
 );
+    // 算法模式编码（与 vision_mode_ctrl / vision_hdmi_adapter 保持一致）
+    //   3'd0 MODE_COLOR    : 显示 RGB 原图 | 检测源 color_seg      | 极性 正
+    //   3'd1 MODE_GRAY     : 显示 灰度     | 检测源 gray threshold | 极性 正
+    //   3'd2 MODE_GRAY_RGB : 显示 RGB 原图 | 检测源 gray threshold | 极性 正
+    //   3'd3 MODE_BIN_POS  : 显示 二值掩码 | 检测源 gray threshold | 极性 正(luma>=thr 为白)
+    //   3'd4 MODE_BIN_NEG  : 显示 二值掩码 | 检测源 gray threshold | 极性 反(luma< thr 为白)
+    //   3'd5~3'd7          : 保留，行为回退到 MODE_COLOR
+    localparam [2:0] MODE_COLOR    = 3'd0;
+    localparam [2:0] MODE_GRAY     = 3'd1;
+    localparam [2:0] MODE_GRAY_RGB = 3'd2;
+    localparam [2:0] MODE_BIN_POS  = 3'd3;
+    localparam [2:0] MODE_BIN_NEG  = 3'd4;
+
+    localparam [23:0] C_WHITE = 24'hFFFFFF;
+    localparam [23:0] C_BLACK = 24'h000000;
+
     wire [7:0] gray;
     wire [7:0] sobel_edge_pix;
     wire [9:0] sobel_mag;
@@ -51,11 +72,18 @@ module vision_pipeline #(
         assign sobel_edge_pix = 8'd0;
         assign sobel_mag = 10'd0;
     end endgenerate
+    // 显示路径必须用组合逻辑重算亮度：rgb_to_gray 的 O_gray 是寄存的（滞后
+    // I_de 一拍），直接拿去显示会让画面整体左移一个像素。
+    // 权重 77+150+29 = 256，>>8 等价于 /256，与 OpenCV primitives.py 一致。
     wire [15:0] display_luma_sum = ({8'd0, I_rgb[23:16]} * 16'd77) +
                                    ({8'd0, I_rgb[15:8]} * 16'd150) +
                                    ({8'd0, I_rgb[7:0]} * 16'd29);
-    wire display_mask_now = INVERT_BINARY ? (display_luma_sum[15:8] < I_gray_threshold) :
-                                             (display_luma_sum[15:8] >= I_gray_threshold);
+    wire [7:0]  luma8 = display_luma_sum[15:8];
+    // 二值化极性跟随算法模式：只有反二值化模式取反，其余模式为正极性。
+    // 该极性同时驱动显示掩码和 binary_threshold，保证显示与检测口径一致。
+    wire invert_binary = (I_display_mode == MODE_BIN_NEG);
+    wire display_mask_now = invert_binary ? (luma8 <  I_gray_threshold)
+                                          : (luma8 >= I_gray_threshold);
     wire red, green, blue, color_hit;
     wire [7:0] thresholded;
     wire morph_mask, morph_de, morph_fs;
@@ -75,7 +103,7 @@ module vision_pipeline #(
         .XW(COORD_W), .YW(COORD_W)) u_threshold(
         .I_clk(I_clk), .I_rst_n(I_rst_n), .I_de(I_de), .I_x(I_x), .I_y(I_y),
         .I_gray(gray), .I_threshold(I_gray_threshold), .I_roi_en(1'b0),
-        .I_invert(INVERT_BINARY), .O_binary(thresholded));
+        .I_invert(invert_binary), .O_binary(thresholded));
     always @(posedge I_clk or negedge I_rst_n) begin
         if (!I_rst_n) begin
             for (i = 0; i <= MORPH_DELAY; i = i + 1) begin
@@ -85,18 +113,19 @@ module vision_pipeline #(
             end
         end else begin
             x_pipe[0] <= I_x; y_pipe[0] <= I_y; de_pipe[0] <= I_de;
-            // Optional grayscale display path. Keep OSD colors intact while
-            // converting the camera background to luminance.
-            if (DISPLAY_EDGE)
+            // 运行时五选一显示 MUX。只替换背景像素，OSD 的框/十字/检测线
+            // 由后级 osd_mixer 叠加，不会被掩码覆盖。
+            if (DISPLAY_EDGE) begin
                 rgb_pipe[0] <= {sobel_edge_pix, sobel_edge_pix, sobel_edge_pix};
-            else if (DISPLAY_MASK)
-                rgb_pipe[0] <= display_mask_now ? 24'hFFFFFF : 24'h000000;
-            else if (DISPLAY_GRAY)
-                rgb_pipe[0] <= {((I_rgb[23:16] >> 2) + (I_rgb[15:8] >> 1) + (I_rgb[7:0] >> 2)),
-                                ((I_rgb[23:16] >> 2) + (I_rgb[15:8] >> 1) + (I_rgb[7:0] >> 2)),
-                                ((I_rgb[23:16] >> 2) + (I_rgb[15:8] >> 1) + (I_rgb[7:0] >> 2))};
-            else
-                rgb_pipe[0] <= I_rgb;
+            end else begin
+                case (I_display_mode)
+                    MODE_GRAY:    rgb_pipe[0] <= {luma8, luma8, luma8};
+                    MODE_BIN_POS: rgb_pipe[0] <= display_mask_now ? C_WHITE : C_BLACK;
+                    MODE_BIN_NEG: rgb_pipe[0] <= display_mask_now ? C_WHITE : C_BLACK;
+                    // MODE_COLOR / MODE_GRAY_RGB / 保留模式：保持原图
+                    default:      rgb_pipe[0] <= I_rgb;
+                endcase
+            end
             fs_pipe[0] <= I_frame_start;
             fe_pipe[0] <= I_frame_end;
             for (i = 1; i <= MORPH_DELAY; i = i + 1) begin

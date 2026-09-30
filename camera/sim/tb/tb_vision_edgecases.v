@@ -9,7 +9,7 @@ module tb_vision_edgecases;
     always #5 clk=~clk;
     vision_pipeline #(.IMG_W(W),.IMG_H(H),.COORD_W(11)) dut(
       .I_clk(clk),.I_rst_n(rst_n),.I_de(de),.I_frame_start(fs),.I_frame_end(fe),.I_x(x),.I_y(y),.I_rgb(rgb),
-      .I_color_mode(mode),.I_gray_threshold(8'd100),.I_line_x(11'd1),.I_line_en(1'b1),.O_de(ode),.O_frame_start(ofs),.O_frame_end(ofe),
+      .I_display_mode(3'd0),.I_color_mode(mode),.I_gray_threshold(8'd100),.I_line_x(11'd1),.I_line_en(1'b1),.O_de(ode),.O_frame_start(ofs),.O_frame_end(ofe),
       .O_x(ox),.O_y(oy),.O_rgb(opix),.O_area(area),.O_x_min(x0),.O_y_min(y0),.O_x_max(x1),.O_y_max(y1),.O_cx(cx),.O_cy(cy),
       .O_feature_valid(fv),.O_track_present(present),.O_count(count),.O_stationary(stationary));
     always @(posedge clk) begin
