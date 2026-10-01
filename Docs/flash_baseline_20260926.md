@@ -69,7 +69,12 @@ board-key switching, so it is the first build that supersedes the one-effect-per
 It passed timing with `SWNS=1.625ns`, `STNS=0`, `HWNS=0.020ns`, and `HTNS=0`, and was built with
 TD V6.2.168116 after the TD license was renewed on 2026-10-01.
 
-It has **not been flashed or observed on hardware yet**, so the recovery baseline stays
-`camera_color_logo_stable_20260924.bit` until the board checklist in `9.30修改记录.md` section 8
-is completed and recorded here.
+It was flashed on 2026-10-01 and passed chip validation (`PRG-2014`). Board observation: mode
+switching via KEY1/KEY2 works and the grayscale mode displays correctly, but the captured scene is
+too dark for detection - the yellow (inverted binary) mode turns the whole screen white, i.e. nearly
+all pixels fall below the fixed threshold of 96. Root cause is exposure/illumination, not the mode
+logic; the `ae_set` manual exposure channel is disabled in this build (`I_btn` tied to `4'b1111`).
+See `9.30修改记录.md` section 8.6 for the full result table and follow-ups.
+
+The recovery baseline therefore stays `camera_color_logo_stable_20260924.bit` for now.
 
