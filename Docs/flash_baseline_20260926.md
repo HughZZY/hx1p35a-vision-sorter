@@ -45,6 +45,7 @@ All files below are in `D:\FPGA\Project\camera\td_project` and have size 1,789,5
 | Binary mask aligned | `camera_binary_mask_aligned_20260924.bit` | `899552402A0D67AC52D385D9FA1C32D3D284F67CE54FFF23CD31664D6C082A31` |
 | Binary inverted | `camera_binary_inverted_20260924.bit` | `B0765B0A6D3715090E7109BCD7BCE2C9EF2D5B7415E6D7FF63F3F0CADFC26E43` |
 | TD final output at last build | `camera_final.bit` | `B0765B0A6D3715090E7109BCD7BCE2C9EF2D5B7415E6D7FF63F3F0CADFC26E43` |
+| Mode-switch unified build (built 2026-10-01, not yet flashed) | `camera_modeswitch_20261001.bit` | `7E1C83680812D9896E6085D6BF45E4AEF0171D06F61A41E0B51649AC5FD0C08C` |
 
 `camera_final.bit` is byte-identical to the inverted-binary image, so it is not the same as the currently selected RGB recovery image.
 
@@ -60,4 +61,15 @@ The following checks were completed on 2026-09-26:
 - The 2026-09-24 record reports successful JTAG chip validation (`PRG-2014`) for the tested images.
 
 Before any new field test, verify the selected file hash against this table. After a new build, add its measured timing, hash, and actual board result before replacing the recovery image.
+
+## 2026-10-01 mode-switch build
+
+`camera_modeswitch_20261001.bit` merges the five display/detection modes into one image and adds
+board-key switching, so it is the first build that supersedes the one-effect-per-bitstream layout.
+It passed timing with `SWNS=1.625ns`, `STNS=0`, `HWNS=0.020ns`, and `HTNS=0`, and was built with
+TD V6.2.168116 after the TD license was renewed on 2026-10-01.
+
+It has **not been flashed or observed on hardware yet**, so the recovery baseline stays
+`camera_color_logo_stable_20260924.bit` until the board checklist in `9.30修改记录.md` section 8
+is completed and recorded here.
 
