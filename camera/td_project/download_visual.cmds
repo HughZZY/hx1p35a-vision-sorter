@@ -1,2 +1,2 @@
-download -bit D:/FPGA/Project/camera/td_project/camera_vision_timing_pass_20260922.bit -cable 0 -host_name 127.0.0.1
+download -bit D:/Project/claude/FPGA/Project/camera/td_project/camera_vision_timing_pass_20260922.bit -cable 0 -host_name 127.0.0.1
 exit
