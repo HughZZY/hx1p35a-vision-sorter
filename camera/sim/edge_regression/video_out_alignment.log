@@ -1,0 +1,12 @@
+# vsim -c -novopt -lib input_audit tb_video_out_alignment -l video_out_alignment.log -do "run -all; quit -f" 
+# Start time: 18:26:51 on Oct 01,2026
+# Loading input_audit.tb_video_out_alignment
+# Loading input_audit.video_out
+# Loading input_audit.w128_d512_fifo
+# Loading input_audit.vision_delay
+# run -all
+# VIDEO_OUT_ALIGNMENT PASS active=384 tail_pixels_in_blanking=12 raw_token_mismatches=384 READ_LATENCY=2
+# ** Note: $finish    : tb_video_out_alignment.v(59)
+#    Time: 5785 ns  Iteration: 1  Instance: /tb_video_out_alignment
+# End time: 18:26:51 on Oct 01,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0

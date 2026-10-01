@@ -1,0 +1,2 @@
+bit_to_vec -m x_rdbk -bit {D:/FPGA/Project/camera/build/integrated_mask_20261001_201621_234/camera_integrated.bit} -vec {C:/Users/zzy/AppData/Local/Temp/codex_edge_stream_20261001/verify_matched_mask.vec}
+exit

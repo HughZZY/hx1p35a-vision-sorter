@@ -1,0 +1,3 @@
+connect_cable -host_name 127.0.0.1:5555
+download -mode x_rdbk -bit {D:/FPGA/Project/camera/build/integrated_20261001_194119_606_7e81df/camera_integrated.bit}
+exit

@@ -25,3 +25,14 @@ td_project/*.logw
 # Python 缓存
 __pycache__/
 *.pyc
+
+# Integrated build snapshots and reproducible simulator working libraries
+build/
+releases/
+sim/controls_work/
+sim/objects_work/
+sim/edge_regression/work/
+sim/integration_regression/work/
+sim/data/threshold_validation/
+sim/edge_regression/*.hex
+sim/integration_regression/*.ppm

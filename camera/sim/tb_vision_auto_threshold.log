@@ -1,0 +1,19 @@
+# vsim -c -novopt -lib controls_work tb_vision_auto_threshold -l tb_vision_auto_threshold.log -do "run -all; quit -f" 
+# Start time: 19:41:26 on Oct 01,2026
+# Loading controls_work.tb_vision_auto_threshold
+# Loading controls_work.vision_auto_threshold
+# Loading controls_work.vision_unsigned_divider
+# run -all
+# THRESHOLD case=0 Otsu=40 iterative=120
+# THRESHOLD case=1 Otsu=95 iterative=95
+# THRESHOLD case=2 Otsu=138 iterative=140
+# THRESHOLD case=3 Otsu=80 iterative=66
+# THRESHOLD case=4 Otsu=126 iterative=128
+# THRESHOLD case=5 Otsu=126 iterative=128
+# THRESHOLD case=6 Otsu=126 iterative=128
+# THRESHOLD case=7 Otsu=0 iterative=127
+# PASS vision_auto_threshold golden and boundary tests
+# ** Note: $finish    : tb/tb_vision_auto_threshold.v(69)
+#    Time: 2384570 ns  Iteration: 1  Instance: /tb_vision_auto_threshold
+# End time: 19:41:27 on Oct 01,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0

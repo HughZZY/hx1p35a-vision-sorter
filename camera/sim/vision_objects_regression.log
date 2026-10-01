@@ -1,0 +1,133 @@
+# vsim -c -novopt -lib objects_work tb_vision_objects -l vision_objects_regression.log -do "run -all; quit -f" 
+# Start time: 18:35:28 on Oct 01,2026
+# Loading objects_work.tb_vision_objects
+# Loading objects_work.vision_objects
+# run -all
+# RESULT mode=0 frame=1 cycles=11823 valid=0000 colour=67 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=0 frame=2 cycles=11823 valid=0000 colour=67 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=0 frame=3 cycles=11823 valid=1111 colour=67 shape=56 clipped=0000 alarm=009 overflow=0
+# RESULT mode=20 frame=4 cycles=17305 valid=0000 colour=67 shape=56 clipped=0000 alarm=000 overflow=1
+# RESULT mode=20 frame=5 cycles=17305 valid=0000 colour=67 shape=56 clipped=0000 alarm=000 overflow=1
+# RESULT mode=20 frame=6 cycles=17319 valid=0100 colour=aa shape=10 clipped=0000 alarm=000 overflow=0
+# RESULT mode=20 frame=7 cycles=17319 valid=0100 colour=aa shape=10 clipped=0000 alarm=000 overflow=0
+# RESULT mode=20 frame=8 cycles=17319 valid=1111 colour=aa shape=55 clipped=0000 alarm=249 overflow=0
+# RESULT mode=20 frame=9 cycles=17319 valid=1111 colour=aa shape=55 clipped=0000 alarm=249 overflow=0
+# RESULT mode=20 frame=10 cycles=17319 valid=1111 colour=aa shape=55 clipped=0000 alarm=249 overflow=0
+# RESULT mode=1 frame=1 cycles=3209 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=1 frame=2 cycles=3209 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=1 frame=3 cycles=3209 valid=0001 colour=01 shape=03 clipped=0000 alarm=000 overflow=0
+# RESULT mode=2 frame=1 cycles=6323 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=2 frame=2 cycles=6323 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=2 frame=3 cycles=6323 valid=0011 colour=09 shape=05 clipped=0000 alarm=02d overflow=0
+# RESULT mode=10 frame=4 cycles=3925 valid=0011 colour=09 shape=05 clipped=0000 alarm=02d overflow=0
+# RESULT mode=10 frame=5 cycles=3925 valid=0011 colour=09 shape=05 clipped=0000 alarm=02d overflow=0
+# RESULT mode=10 frame=6 cycles=3925 valid=0011 colour=09 shape=05 clipped=0000 alarm=000 overflow=0
+# RESULT mode=3 frame=1 cycles=32986 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=3 frame=2 cycles=32986 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=3 frame=3 cycles=32986 valid=0011 colour=09 shape=04 clipped=0000 alarm=000 overflow=0
+# RESULT mode=4 frame=1 cycles=2093 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=4 frame=2 cycles=2093 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=4 frame=3 cycles=2093 valid=0001 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# RESULT mode=4 frame=4 cycles=2093 valid=0001 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# RESULT mode=4 frame=5 cycles=2093 valid=0001 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# RESULT mode=4 frame=6 cycles=2093 valid=0001 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# RESULT mode=5 frame=1 cycles=1290 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=5 frame=2 cycles=1290 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=5 frame=3 cycles=1290 valid=0001 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=11 frame=1 cycles=3324 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=11 frame=2 cycles=3324 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=11 frame=3 cycles=3324 valid=0001 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=6 frame=1 cycles=2093 valid=0000 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=6 frame=2 cycles=2093 valid=0000 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=6 frame=3 cycles=2093 valid=0001 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=9 frame=1 cycles=3023 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=9 frame=2 cycles=3023 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=9 frame=3 cycles=3023 valid=0001 colour=01 shape=01 clipped=0000 alarm=002 overflow=0
+# RESULT mode=99 frame=4 cycles=229 valid=0001 colour=01 shape=01 clipped=0000 alarm=002 overflow=0
+# RESULT mode=99 frame=5 cycles=229 valid=0001 colour=01 shape=01 clipped=0000 alarm=002 overflow=0
+# RESULT mode=99 frame=6 cycles=229 valid=0000 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# RESULT mode=8 frame=1 cycles=1316 valid=0000 colour=00 shape=00 clipped=0000 alarm=000 overflow=1
+# RESULT mode=12 frame=1 cycles=228 valid=0000 colour=00 shape=00 clipped=0000 alarm=000 overflow=1
+# RESULT mode=13 frame=1 cycles=1508 valid=0000 colour=00 shape=00 clipped=0000 alarm=000 overflow=1
+# RESULT mode=14 frame=1 cycles=228 valid=0000 colour=00 shape=00 clipped=0000 alarm=000 overflow=1
+# RESULT mode=15 frame=1 cycles=1106 valid=0000 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=15 frame=2 cycles=1106 valid=0000 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=15 frame=3 cycles=1106 valid=0001 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=16 frame=1 cycles=1086 valid=0000 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=16 frame=2 cycles=1086 valid=0000 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=16 frame=3 cycles=1086 valid=0001 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=17 frame=1 cycles=6304 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=17 frame=2 cycles=6304 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=17 frame=3 cycles=6304 valid=0011 colour=09 shape=05 clipped=0000 alarm=009 overflow=0
+# RESULT mode=18 frame=1 cycles=3230 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=18 frame=2 cycles=3230 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=18 frame=3 cycles=3230 valid=0001 colour=01 shape=03 clipped=0000 alarm=002 overflow=0
+# RESULT mode=19 frame=1 cycles=3227 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=19 frame=2 cycles=3227 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=19 frame=3 cycles=3227 valid=0001 colour=01 shape=03 clipped=0000 alarm=002 overflow=0
+# RESULT mode=21 frame=1 cycles=7093 valid=0000 colour=15 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=21 frame=2 cycles=7093 valid=0000 colour=15 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=21 frame=3 cycles=7093 valid=0111 colour=15 shape=27 clipped=0000 alarm=000 overflow=0
+# RESULT mode=21 frame=1 cycles=7093 valid=0000 colour=2a shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=21 frame=2 cycles=7093 valid=0000 colour=2a shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=21 frame=3 cycles=7093 valid=0111 colour=2a shape=27 clipped=0000 alarm=000 overflow=0
+# RESULT mode=21 frame=1 cycles=7093 valid=0000 colour=3f shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=21 frame=2 cycles=7093 valid=0000 colour=3f shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=21 frame=3 cycles=7093 valid=0111 colour=3f shape=27 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=1 cycles=1881 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=2 cycles=1881 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=3 cycles=1881 valid=0001 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=1 cycles=3481 valid=0000 colour=05 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=2 cycles=3481 valid=0000 colour=05 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=3 cycles=3481 valid=0011 colour=05 shape=05 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=1 cycles=5126 valid=0000 colour=15 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=2 cycles=5126 valid=0000 colour=15 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=3 cycles=5126 valid=0111 colour=15 shape=15 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=1 cycles=6816 valid=0000 colour=55 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=2 cycles=6816 valid=0000 colour=55 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=3 cycles=6816 valid=1111 colour=55 shape=55 clipped=0000 alarm=000 overflow=0
+# RESULT mode=23 frame=1 cycles=3925 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=23 frame=2 cycles=3925 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=23 frame=3 cycles=3925 valid=0011 colour=09 shape=05 clipped=0000 alarm=000 overflow=0
+# RESULT mode=24 frame=1 cycles=4386 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=24 frame=2 cycles=4386 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=24 frame=3 cycles=4386 valid=0001 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# ANGLE rect nominal=14 displayed=14 edge=(95,24) tilt=0
+# RESULT mode=25 frame=1 cycles=6297 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=25 frame=2 cycles=6297 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=25 frame=3 cycles=6297 valid=0001 colour=01 shape=03 clipped=0000 alarm=000 overflow=0
+# ANGLE triangle nominal=14 displayed=14 edge=(95,24) tilt=0
+# RESULT mode=24 frame=1 cycles=4493 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=24 frame=2 cycles=4493 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=24 frame=3 cycles=4493 valid=0001 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# ANGLE rect nominal=15 displayed=15 edge=(94,25) tilt=0
+# RESULT mode=25 frame=1 cycles=6298 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=25 frame=2 cycles=6298 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=25 frame=3 cycles=6298 valid=0001 colour=01 shape=03 clipped=0000 alarm=000 overflow=0
+# ANGLE triangle nominal=15 displayed=15 edge=(95,26) tilt=0
+# RESULT mode=24 frame=1 cycles=4494 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=24 frame=2 cycles=4494 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=24 frame=3 cycles=4494 valid=0001 colour=01 shape=01 clipped=0000 alarm=002 overflow=0
+# ANGLE rect nominal=16 displayed=16 edge=(91,26) tilt=1
+# RESULT mode=25 frame=1 cycles=6299 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=25 frame=2 cycles=6299 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=25 frame=3 cycles=6299 valid=0001 colour=01 shape=03 clipped=0000 alarm=002 overflow=0
+# ANGLE triangle nominal=16 displayed=16 edge=(94,27) tilt=1
+# RESULT mode=26 frame=1 cycles=4271 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=26 frame=2 cycles=4271 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=26 frame=3 cycles=4271 valid=0001 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=27 frame=1 cycles=4289 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=27 frame=2 cycles=4289 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=27 frame=3 cycles=4289 valid=0001 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=28 frame=1 cycles=2093 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=28 frame=2 cycles=2687 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=28 frame=3 cycles=2687 valid=0001 colour=01 shape=02 clipped=0000 alarm=000 overflow=0
+# RESULT mode=28 frame=4 cycles=5039 valid=0001 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=28 frame=5 cycles=2093 valid=0001 colour=01 shape=02 clipped=0000 alarm=000 overflow=0
+# RESULT mode=28 frame=6 cycles=2093 valid=0001 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# RESULT mode=99 frame=1 cycles=229 valid=0000 colour=00 shape=00 clipped=0000 alarm=000 overflow=0
+# PASS vision_objects all tests
+# ** Note: $finish    : tb/tb_vision_objects.v(256)
+#    Time: 34102270 ns  Iteration: 1  Instance: /tb_vision_objects
+# End time: 18:35:36 on Oct 01,2026, Elapsed time: 0:00:08
+# Errors: 0, Warnings: 0

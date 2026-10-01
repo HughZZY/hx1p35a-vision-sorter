@@ -1,0 +1,10 @@
+# vsim -c -novopt -lib work tb_vision_delay -l vision_delay.log -do "run -all; quit -f" 
+# Start time: 19:42:07 on Oct 01,2026
+# Loading work.tb_vision_delay
+# Loading work.vision_delay
+# run -all
+# VISION_DELAY PASS CYCLES=0,1,2,17 and mid-run reset
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_delay.v(26)
+#    Time: 4085 ns  Iteration: 1  Instance: /tb_vision_delay
+# End time: 19:42:07 on Oct 01,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0

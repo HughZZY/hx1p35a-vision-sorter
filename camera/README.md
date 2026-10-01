@@ -1,5 +1,7 @@
 # camera
 
+2026-10-01：本机五模式整合实现与当前验收状态见 [IMPLEMENTATION_FIVE_MODES.md](IMPLEMENTATION_FIVE_MODES.md)。新回归入口为 `sim/scripts/run_integrated_regression.ps1`，新构建入口为 `td_project/build_integrated.ps1`。本文件下方保留旧版独立模块的历史说明，其中“尚未接入顶层”等表述不代表当前源码。新镜像和上板状态以本版实施记录及对应构建目录为准。
+
 基于安路 HX1P35A（PH1P35MDG324）的工件视觉巡检与目标跟踪 FPGA 工程。
 
 视频链路以官方 `lab_hd_1_mipi_hdmi`（AXI4-Stream + DDR wrapper）为底座，在 `user_source/hdl_source/vision/` 中实现自研视觉算法模块，算法行为对齐 `OpenCV` 参考模型，采用黄金向量逐像素验证。

@@ -1,0 +1,15 @@
+# vsim -c -novopt -lib ae_work tb_vision_camera_batch_timeout -l camera_batch_timeout.log -do "run -all; quit -f" 
+# Start time: 18:15:45 on Oct 01,2026
+# Loading ae_work.tb_vision_camera_batch_timeout
+# Loading ae_work.uicfgcs500
+# Loading ae_work.uics500reg
+# Loading ae_work.SC500GainTbl
+# Loading ae_work.uics500regAE
+# Loading ae_work.vision_i2c_write
+# Loading ae_work.tb_sc500_i2c_slave
+# run -all
+# PASS tb_vision_camera_batch_timeout
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_camera_i2c.v(101)
+#    Time: 420145 ns  Iteration: 0  Instance: /tb_vision_camera_batch_timeout
+# End time: 18:15:45 on Oct 01,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0

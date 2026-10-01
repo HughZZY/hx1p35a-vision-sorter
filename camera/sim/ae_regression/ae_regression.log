@@ -1,0 +1,10 @@
+# vsim -c -novopt -lib ae_work tb_vision_auto_exposure -l ae_regression.log -do "run -all; quit -f" 
+# Start time: 18:12:22 on Oct 01,2026
+# Loading ae_work.tb_vision_auto_exposure
+# Loading ae_work.vision_auto_exposure_top
+# run -all
+# PASS tb_vision_auto_exposure
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_auto_exposure.v(66)
+#    Time: 158928 ns  Iteration: 1  Instance: /tb_vision_auto_exposure
+# End time: 18:12:22 on Oct 01,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0

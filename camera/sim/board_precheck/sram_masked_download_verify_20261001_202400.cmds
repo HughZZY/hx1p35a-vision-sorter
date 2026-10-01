@@ -1,0 +1,6 @@
+connect_cable -host_name 127.0.0.1:5555
+connect_cable -current
+download -mode jtag -bit {D:/FPGA/Project/camera/build/integrated_mask_20261001_201621_234/camera_integrated.bit}
+download -mode x_rdbk -bit {D:/FPGA/Project/camera/build/integrated_mask_20261001_201621_234/camera_integrated.bit}
+eram_operate -chip ph1_35p -check_status
+exit

@@ -1,0 +1,11 @@
+# vsim -c -novopt -lib ae_work tb_vision_i2c_timing -l C:\Users\zzy\AppData\Local\Temp\vision_ae_validation\tb_vision_i2c_timing.log -do "run -all; quit -f" 
+# Start time: 19:32:24 on Oct 01,2026
+# Loading ae_work.tb_vision_i2c_timing
+# Loading ae_work.vision_i2c_write
+# Loading ae_work.tb_sc500_i2c_slave
+# run -all
+# PASS tb_vision_i2c_timing
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_i2c_timing.v(40)
+#    Time: 774896715 ps  Iteration: 0  Instance: /tb_vision_i2c_timing
+# End time: 19:32:25 on Oct 01,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0

@@ -1,0 +1,667 @@
+threshold integer golden: [(40, 120), (95, 95), (138, 140), (80, 66), (126, 128), (126, 128), (126, 128), (0, 127)]
+Model Technology ModelSim ALTERA vlog 10.3c Compiler 2014.09 Sep 20 2014
+Start time: 19:41:25 on Oct 01,2026
+vlog -work controls_work ../user_source/hdl_source/vision/vision_unsigned_divider.v ../user_source/hdl_source/vision/vision_auto_threshold.v ../user_source/hdl_source/vision/vision_mode_ctrl.v ../user_source/hdl_source/vision/vision_buzzer.v tb/tb_vision_controls.v tb/tb_vision_auto_threshold.v tb/tb_vision_auto_threshold_fullframe.v 
+-- Compiling module vision_unsigned_divider
+-- Compiling module vision_auto_threshold
+-- Compiling module vision_mode_ctrl
+-- Compiling module vision_buzzer
+-- Compiling module tb_vision_controls
+-- Compiling module tb_vision_auto_threshold
+-- Compiling module tb_vision_auto_threshold_fullframe
+
+Top level modules:
+	tb_vision_controls
+	tb_vision_auto_threshold
+	tb_vision_auto_threshold_fullframe
+End time: 19:41:25 on Oct 01,2026, Elapsed time: 0:00:00
+Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib controls_work tb_vision_controls -l tb_vision_controls.log -do "run -all; quit -f" 
+# Start time: 19:41:25 on Oct 01,2026
+# Loading controls_work.tb_vision_controls
+# Loading controls_work.vision_unsigned_divider
+# Loading controls_work.vision_mode_ctrl
+# Loading controls_work.vision_buzzer
+# run -all
+# PASS vision_controls divider keys buzzer tests
+# ** Note: $finish    : tb/tb_vision_controls.v(61)
+#    Time: 242140 ns  Iteration: 1  Instance: /tb_vision_controls
+# End time: 19:41:25 on Oct 01,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib controls_work tb_vision_auto_threshold -l tb_vision_auto_threshold.log -do "run -all; quit -f" 
+# Start time: 19:41:26 on Oct 01,2026
+# Loading controls_work.tb_vision_auto_threshold
+# Loading controls_work.vision_auto_threshold
+# Loading controls_work.vision_unsigned_divider
+# run -all
+# THRESHOLD case=0 Otsu=40 iterative=120
+# THRESHOLD case=1 Otsu=95 iterative=95
+# THRESHOLD case=2 Otsu=138 iterative=140
+# THRESHOLD case=3 Otsu=80 iterative=66
+# THRESHOLD case=4 Otsu=126 iterative=128
+# THRESHOLD case=5 Otsu=126 iterative=128
+# THRESHOLD case=6 Otsu=126 iterative=128
+# THRESHOLD case=7 Otsu=0 iterative=127
+# PASS vision_auto_threshold golden and boundary tests
+# ** Note: $finish    : tb/tb_vision_auto_threshold.v(69)
+#    Time: 2384570 ns  Iteration: 1  Instance: /tb_vision_auto_threshold
+# End time: 19:41:27 on Oct 01,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib controls_work tb_vision_auto_threshold_fullframe -l tb_vision_auto_threshold_fullframe.log -do "run -all; quit -f" 
+# Start time: 19:41:27 on Oct 01,2026
+# Loading controls_work.tb_vision_auto_threshold_fullframe
+# Loading controls_work.vision_auto_threshold
+# Loading controls_work.vision_unsigned_divider
+# run -all
+# PASS vision_auto_threshold fullframe samples=38400 analysis_cycles=29756
+# ** Note: $finish    : tb/tb_vision_auto_threshold_fullframe.v(32)
+#    Time: 8364260 ns  Iteration: 1  Instance: /tb_vision_auto_threshold_fullframe
+# End time: 19:41:29 on Oct 01,2026, Elapsed time: 0:00:02
+# Errors: 0, Warnings: 0
+Model Technology ModelSim ALTERA vlog 10.3c Compiler 2014.09 Sep 20 2014
+Start time: 19:41:29 on Oct 01,2026
+vlog -work objects_work ../user_source/hdl_source/vision/vision_objects.v tb/tb_vision_objects.v tb/tb_vision_objects_fullframe.v 
+-- Compiling module vision_objects
+-- Compiling module tb_vision_objects
+-- Compiling module tb_vision_objects_fullframe
+
+Top level modules:
+	tb_vision_objects
+	tb_vision_objects_fullframe
+End time: 19:41:29 on Oct 01,2026, Elapsed time: 0:00:00
+Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib objects_work tb_vision_objects -l tb_vision_objects.log -do "run -all; quit -f" 
+# Start time: 19:41:29 on Oct 01,2026
+# Loading objects_work.tb_vision_objects
+# Loading objects_work.vision_objects
+# run -all
+# RESULT mode=0 frame=1 cycles=29589 valid=0000 colour=67 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=0 frame=2 cycles=29573 valid=0000 colour=67 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=0 frame=3 cycles=29573 valid=1111 colour=67 shape=56 clipped=0000 alarm=009 overflow=0
+# RESULT mode=20 frame=4 cycles=34721 valid=0000 colour=67 shape=56 clipped=0000 alarm=000 overflow=1
+# RESULT mode=20 frame=5 cycles=34721 valid=0000 colour=67 shape=56 clipped=0000 alarm=000 overflow=1
+# RESULT mode=20 frame=6 cycles=34751 valid=0100 colour=aa shape=10 clipped=0000 alarm=000 overflow=0
+# RESULT mode=20 frame=7 cycles=34739 valid=0100 colour=aa shape=10 clipped=0000 alarm=000 overflow=0
+# RESULT mode=20 frame=8 cycles=34739 valid=1111 colour=aa shape=55 clipped=0000 alarm=249 overflow=0
+# RESULT mode=20 frame=9 cycles=34739 valid=1111 colour=aa shape=55 clipped=0000 alarm=249 overflow=0
+# RESULT mode=20 frame=10 cycles=34739 valid=1111 colour=aa shape=55 clipped=0000 alarm=249 overflow=0
+# RESULT mode=1 frame=1 cycles=8954 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=1 frame=2 cycles=8950 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=1 frame=3 cycles=8950 valid=0001 colour=01 shape=03 clipped=0000 alarm=000 overflow=0
+# RESULT mode=2 frame=1 cycles=15041 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=2 frame=2 cycles=15033 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=2 frame=3 cycles=15033 valid=0011 colour=09 shape=05 clipped=0000 alarm=02d overflow=0
+# RESULT mode=10 frame=4 cycles=12635 valid=0011 colour=09 shape=05 clipped=0000 alarm=02d overflow=0
+# RESULT mode=10 frame=5 cycles=12635 valid=0011 colour=09 shape=05 clipped=0000 alarm=02d overflow=0
+# RESULT mode=10 frame=6 cycles=12635 valid=0011 colour=09 shape=05 clipped=0000 alarm=000 overflow=0
+# RESULT mode=3 frame=1 cycles=50681 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=3 frame=2 cycles=50673 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=3 frame=3 cycles=50673 valid=0011 colour=09 shape=04 clipped=0000 alarm=000 overflow=0
+# RESULT mode=4 frame=1 cycles=6452 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=4 frame=2 cycles=6448 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=4 frame=3 cycles=6448 valid=0001 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# RESULT mode=4 frame=4 cycles=6448 valid=0001 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# RESULT mode=4 frame=5 cycles=6448 valid=0001 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# RESULT mode=4 frame=6 cycles=6448 valid=0001 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# RESULT mode=5 frame=1 cycles=4593 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=5 frame=2 cycles=4589 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=5 frame=3 cycles=4589 valid=0001 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=11 frame=1 cycles=9089 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=11 frame=2 cycles=9085 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=11 frame=3 cycles=9085 valid=0001 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=6 frame=1 cycles=6452 valid=0000 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=6 frame=2 cycles=6448 valid=0000 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=6 frame=3 cycles=6448 valid=0001 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=9 frame=1 cycles=8504 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=9 frame=2 cycles=8500 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=9 frame=3 cycles=8500 valid=0001 colour=01 shape=01 clipped=0000 alarm=002 overflow=0
+# RESULT mode=99 frame=4 cycles=229 valid=0001 colour=01 shape=01 clipped=0000 alarm=002 overflow=0
+# RESULT mode=99 frame=5 cycles=229 valid=0001 colour=01 shape=01 clipped=0000 alarm=002 overflow=0
+# RESULT mode=99 frame=6 cycles=229 valid=0000 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# RESULT mode=8 frame=1 cycles=1411 valid=0000 colour=00 shape=00 clipped=0000 alarm=000 overflow=1
+# RESULT mode=12 frame=1 cycles=228 valid=0000 colour=00 shape=00 clipped=0000 alarm=000 overflow=1
+# RESULT mode=13 frame=1 cycles=1508 valid=0000 colour=00 shape=00 clipped=0000 alarm=000 overflow=1
+# RESULT mode=14 frame=1 cycles=228 valid=0000 colour=00 shape=00 clipped=0000 alarm=000 overflow=1
+# RESULT mode=15 frame=1 cycles=4212 valid=0000 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=15 frame=2 cycles=4208 valid=0000 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=15 frame=3 cycles=4208 valid=0001 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=16 frame=1 cycles=4191 valid=0000 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=16 frame=2 cycles=4187 valid=0000 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=16 frame=3 cycles=4187 valid=0001 colour=01 shape=00 clipped=0001 alarm=000 overflow=0
+# RESULT mode=17 frame=1 cycles=15022 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=17 frame=2 cycles=15014 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=17 frame=3 cycles=15014 valid=0011 colour=09 shape=05 clipped=0000 alarm=009 overflow=0
+# RESULT mode=18 frame=1 cycles=8975 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=18 frame=2 cycles=8971 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=18 frame=3 cycles=8971 valid=0001 colour=01 shape=03 clipped=0000 alarm=002 overflow=0
+# RESULT mode=19 frame=1 cycles=8972 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=19 frame=2 cycles=8968 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=19 frame=3 cycles=8968 valid=0001 colour=01 shape=03 clipped=0000 alarm=002 overflow=0
+# RESULT mode=21 frame=1 cycles=21886 valid=0000 colour=15 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=21 frame=2 cycles=21874 valid=0000 colour=15 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=21 frame=3 cycles=21874 valid=0111 colour=15 shape=27 clipped=0000 alarm=000 overflow=0
+# RESULT mode=21 frame=1 cycles=21886 valid=0000 colour=2a shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=21 frame=2 cycles=21874 valid=0000 colour=2a shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=21 frame=3 cycles=21874 valid=0111 colour=2a shape=27 clipped=0000 alarm=000 overflow=0
+# RESULT mode=21 frame=1 cycles=21886 valid=0000 colour=3f shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=21 frame=2 cycles=21874 valid=0000 colour=3f shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=21 frame=3 cycles=21874 valid=0111 colour=3f shape=27 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=1 cycles=5976 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=2 cycles=5972 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=3 cycles=5972 valid=0001 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=1 cycles=11671 valid=0000 colour=05 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=2 cycles=11663 valid=0000 colour=05 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=3 cycles=11663 valid=0011 colour=05 shape=05 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=1 cycles=17411 valid=0000 colour=15 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=2 cycles=17399 valid=0000 colour=15 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=3 cycles=17399 valid=0111 colour=15 shape=15 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=1 cycles=23196 valid=0000 colour=55 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=2 cycles=23180 valid=0000 colour=55 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=3 cycles=23180 valid=1111 colour=55 shape=55 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=1 cycles=17411 valid=0000 colour=15 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=2 cycles=17399 valid=0000 colour=15 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=3 cycles=17399 valid=0111 colour=15 shape=15 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=4 cycles=23190 valid=0111 colour=55 shape=15 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=5 cycles=23180 valid=0111 colour=55 shape=15 clipped=0000 alarm=000 overflow=0
+# RESULT mode=22 frame=6 cycles=23180 valid=1111 colour=55 shape=55 clipped=0000 alarm=000 overflow=0
+# RESULT mode=23 frame=1 cycles=12643 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=23 frame=2 cycles=12635 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=23 frame=3 cycles=12635 valid=0011 colour=09 shape=05 clipped=0000 alarm=000 overflow=0
+# RESULT mode=24 frame=1 cycles=11583 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=24 frame=2 cycles=11579 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=24 frame=3 cycles=11579 valid=0001 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# ANGLE rect nominal=14 displayed=14 edge=(95,24) tilt=0
+# RESULT mode=25 frame=1 cycles=15870 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=25 frame=2 cycles=15866 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=25 frame=3 cycles=15866 valid=0001 colour=01 shape=03 clipped=0000 alarm=000 overflow=0
+# ANGLE triangle nominal=14 displayed=14 edge=(95,24) tilt=0
+# RESULT mode=24 frame=1 cycles=11822 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=24 frame=2 cycles=11818 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=24 frame=3 cycles=11818 valid=0001 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# ANGLE rect nominal=15 displayed=15 edge=(94,25) tilt=0
+# RESULT mode=25 frame=1 cycles=15871 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=25 frame=2 cycles=15867 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=25 frame=3 cycles=15867 valid=0001 colour=01 shape=03 clipped=0000 alarm=000 overflow=0
+# ANGLE triangle nominal=15 displayed=15 edge=(95,26) tilt=0
+# RESULT mode=24 frame=1 cycles=11823 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=24 frame=2 cycles=11819 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=24 frame=3 cycles=11819 valid=0001 colour=01 shape=01 clipped=0000 alarm=002 overflow=0
+# ANGLE rect nominal=16 displayed=16 edge=(91,26) tilt=1
+# RESULT mode=25 frame=1 cycles=15872 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=25 frame=2 cycles=15868 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=25 frame=3 cycles=15868 valid=0001 colour=01 shape=03 clipped=0000 alarm=002 overflow=0
+# ANGLE triangle nominal=16 displayed=16 edge=(94,27) tilt=1
+# RESULT mode=26 frame=1 cycles=11336 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=26 frame=2 cycles=11332 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=26 frame=3 cycles=11332 valid=0001 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=27 frame=1 cycles=11354 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=27 frame=2 cycles=11350 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=27 frame=3 cycles=11350 valid=0001 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=28 frame=1 cycles=6452 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=28 frame=2 cycles=7768 valid=0000 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=28 frame=3 cycles=7768 valid=0001 colour=01 shape=02 clipped=0000 alarm=000 overflow=0
+# RESULT mode=28 frame=4 cycles=12858 valid=0001 colour=01 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=28 frame=5 cycles=6448 valid=0001 colour=01 shape=02 clipped=0000 alarm=000 overflow=0
+# RESULT mode=28 frame=6 cycles=6448 valid=0001 colour=01 shape=01 clipped=0000 alarm=000 overflow=0
+# RESULT mode=29 frame=1 cycles=13770 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=29 frame=2 cycles=13762 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=29 frame=3 cycles=13762 valid=0011 colour=09 shape=05 clipped=0000 alarm=000 overflow=0
+# RESULT mode=30 frame=1 cycles=13797 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=30 frame=2 cycles=13789 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=30 frame=3 cycles=13789 valid=0011 colour=09 shape=05 clipped=0000 alarm=000 overflow=0
+# RESULT mode=31 frame=1 cycles=13812 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=31 frame=2 cycles=13804 valid=0000 colour=09 shape=00 clipped=0000 alarm=000 overflow=0
+# RESULT mode=31 frame=3 cycles=13804 valid=0011 colour=09 shape=05 clipped=0000 alarm=009 overflow=0
+# RESULT mode=99 frame=1 cycles=229 valid=0000 colour=00 shape=00 clipped=0000 alarm=000 overflow=0
+# PASS vision_objects all tests
+# ** Note: $finish    : tb/tb_vision_objects.v(283)
+#    Time: 49705330 ns  Iteration: 1  Instance: /tb_vision_objects
+# End time: 19:41:49 on Oct 01,2026, Elapsed time: 0:00:20
+# Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib objects_work tb_vision_objects_fullframe -l tb_vision_objects_fullframe.log -do "run -all; quit -f" 
+# Start time: 19:41:50 on Oct 01,2026
+# Loading objects_work.tb_vision_objects_fullframe
+# Loading objects_work.vision_objects
+# run -all
+# FULL frame=1 analysis_cycles=116193 valid=0000 colours=b5 shapes=00
+# FULL frame=2 analysis_cycles=116177 valid=0000 colours=b5 shapes=00
+# FULL frame=3 analysis_cycles=116177 valid=1111 colours=b5 shapes=65
+# PASS vision_objects full 1024x600 continuous video max_analysis_cycles=116193
+# ** Note: $finish    : tb/tb_vision_objects_fullframe.v(54)
+#    Time: 34137660 ns  Iteration: 1  Instance: /tb_vision_objects_fullframe
+# End time: 19:42:01 on Oct 01,2026, Elapsed time: 0:00:11
+# Errors: 0, Warnings: 0
+** Warning: (vlib-34) Library already exists at "ae_work".
+
+Model Technology ModelSim ALTERA vlog 10.3c Compiler 2014.09 Sep 20 2014
+Start time: 19:42:01 on Oct 01,2026
+vlog -work ae_work D:\FPGA\Project\camera\user_source\hdl_source\uics500_cfg\vision_i2c_write.v D:\FPGA\Project\camera\user_source\hdl_source\uics500_cfg\uicfgcs500.v D:\FPGA\Project\camera\user_source\hdl_source\uics500_cfg\uics500reg.v D:\FPGA\Project\camera\user_source\hdl_source\uics500_cfg\uics500regAE.v D:\FPGA\Project\camera\user_source\hdl_source\uics500_cfg\SC500GainTbl.v D:\FPGA\Project\camera\user_source\hdl_source\uics500_cfg\vision_auto_exposure_top.v D:\FPGA\Project\camera\sim\tb\tb_vision_auto_exposure.v D:\FPGA\Project\camera\sim\tb\tb_vision_camera_i2c.v D:\FPGA\Project\camera\sim\tb\tb_vision_i2c_timing.v 
+-- Compiling module vision_i2c_write
+-- Compiling module uicfgcs500
+-- Compiling module uics500reg
+-- Compiling module uics500regAE
+-- Compiling module SC500GainTbl
+-- Compiling module vision_auto_exposure_top
+-- Compiling module tb_vision_auto_exposure
+-- Compiling module tb_sc500_i2c_slave
+-- Compiling module tb_vision_camera_i2c
+-- Compiling module tb_vision_camera_batch_timeout
+-- Compiling module tb_vision_i2c_timing
+
+Top level modules:
+	tb_vision_auto_exposure
+	tb_vision_camera_i2c
+	tb_vision_camera_batch_timeout
+	tb_vision_i2c_timing
+End time: 19:42:01 on Oct 01,2026, Elapsed time: 0:00:00
+Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib ae_work tb_vision_auto_exposure -l C:\Users\zzy\AppData\Local\Temp\vision_ae_validation\tb_vision_auto_exposure.log -do "run -all; quit -f" 
+# Start time: 19:42:01 on Oct 01,2026
+# Loading ae_work.tb_vision_auto_exposure
+# Loading ae_work.vision_auto_exposure_top
+# run -all
+# PASS tb_vision_auto_exposure
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_auto_exposure.v(106)
+#    Time: 281624 ns  Iteration: 1  Instance: /tb_vision_auto_exposure
+# End time: 19:42:02 on Oct 01,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib ae_work tb_vision_camera_i2c -l C:\Users\zzy\AppData\Local\Temp\vision_ae_validation\tb_vision_camera_i2c.log -do "run -all; quit -f" 
+# Start time: 19:42:02 on Oct 01,2026
+# Loading ae_work.tb_vision_camera_i2c
+# Loading ae_work.uicfgcs500
+# Loading ae_work.uics500reg
+# Loading ae_work.SC500GainTbl
+# Loading ae_work.uics500regAE
+# Loading ae_work.vision_i2c_write
+# Loading ae_work.tb_sc500_i2c_slave
+# run -all
+# PASS tb_vision_camera_i2c
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_camera_i2c.v(82)
+#    Time: 931855 ns  Iteration: 0  Instance: /tb_vision_camera_i2c
+# End time: 19:42:03 on Oct 01,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib ae_work tb_vision_camera_batch_timeout -l C:\Users\zzy\AppData\Local\Temp\vision_ae_validation\tb_vision_camera_batch_timeout.log -do "run -all; quit -f" 
+# Start time: 19:42:03 on Oct 01,2026
+# Loading ae_work.tb_vision_camera_batch_timeout
+# Loading ae_work.uicfgcs500
+# Loading ae_work.uics500reg
+# Loading ae_work.SC500GainTbl
+# Loading ae_work.uics500regAE
+# Loading ae_work.vision_i2c_write
+# Loading ae_work.tb_sc500_i2c_slave
+# run -all
+# PASS tb_vision_camera_batch_timeout
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_camera_i2c.v(101)
+#    Time: 420145 ns  Iteration: 0  Instance: /tb_vision_camera_batch_timeout
+# End time: 19:42:03 on Oct 01,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib ae_work tb_vision_i2c_timing -l C:\Users\zzy\AppData\Local\Temp\vision_ae_validation\tb_vision_i2c_timing.log -do "run -all; quit -f" 
+# Start time: 19:42:04 on Oct 01,2026
+# Loading ae_work.tb_vision_i2c_timing
+# Loading ae_work.vision_i2c_write
+# Loading ae_work.tb_sc500_i2c_slave
+# run -all
+# PASS tb_vision_i2c_timing
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_i2c_timing.v(40)
+#    Time: 774896715 ps  Iteration: 0  Instance: /tb_vision_i2c_timing
+# End time: 19:42:04 on Oct 01,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+AE regressions passed; logs: C:\Users\zzy\AppData\Local\Temp\vision_ae_validation
+** Warning: (vlib-34) Library already exists at "input_audit".
+
+Model Technology ModelSim ALTERA vlog 10.3c Compiler 2014.09 Sep 20 2014
+Start time: 19:42:04 on Oct 01,2026
+vlog -work input_audit D:\FPGA\Project\camera\user_source\hdl_source\video_out.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_delay.v D:\FPGA\Project\camera\sim\tb\tb_video_out_alignment.v 
+-- Compiling module video_out
+-- Compiling module vision_delay
+-- Compiling module tb_video_out_alignment
+-- Compiling module w128_d512_fifo
+
+Top level modules:
+	tb_video_out_alignment
+End time: 19:42:04 on Oct 01,2026, Elapsed time: 0:00:00
+Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib input_audit tb_video_out_alignment -l video_out_alignment.log -do "run -all; quit -f" 
+# Start time: 19:42:04 on Oct 01,2026
+# Loading input_audit.tb_video_out_alignment
+# Loading input_audit.video_out
+# Loading input_audit.w128_d512_fifo
+# Loading input_audit.vision_delay
+# run -all
+# VIDEO_OUT_ALIGNMENT PASS active=384 tail_pixels_in_blanking=12 raw_token_mismatches=384 READ_LATENCY=2
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_video_out_alignment.v(59)
+#    Time: 5785 ns  Iteration: 1  Instance: /tb_video_out_alignment
+# End time: 19:42:05 on Oct 01,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0
+Video readback alignment passed. Logs: D:\FPGA\Project\camera\sim\video_alignment_regression
+** Warning: (vlib-34) Library already exists at "work".
+
+Model Technology ModelSim ALTERA vlog 10.3c Compiler 2014.09 Sep 20 2014
+Start time: 19:42:05 on Oct 01,2026
+vlog -work work D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_snapshot_cdc.v D:\FPGA\Project\camera\sim\tb\tb_vision_snapshot_cdc.v 
+-- Compiling module vision_snapshot_cdc
+-- Compiling module tb_vision_snapshot_cdc
+
+Top level modules:
+	tb_vision_snapshot_cdc
+End time: 19:42:05 on Oct 01,2026, Elapsed time: 0:00:00
+Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib work tb_vision_snapshot_cdc -l vision_snapshot_cdc.log -do "run -all; quit -f" 
+# Start time: 19:42:05 on Oct 01,2026
+# Loading work.tb_vision_snapshot_cdc
+# Loading work.vision_snapshot_cdc
+# run -all
+# VISION_SNAPSHOT_CDC PASS snapshots=25 asynchronous_periods=14/22 busy_requests_ignored=2 reset_recovery=12
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_snapshot_cdc.v(86)
+#    Time: 7241 ns  Iteration: 1  Instance: /tb_vision_snapshot_cdc
+# End time: 19:42:05 on Oct 01,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib work -gSRC_HALF=13 -gDST_HALF=5 -gDST_PHASE=2 tb_vision_snapshot_cdc -l vision_snapshot_cdc_slow_source.log -do "run -all; quit -f" 
+# Start time: 19:42:06 on Oct 01,2026
+# Loading work.tb_vision_snapshot_cdc
+# Loading work.vision_snapshot_cdc
+# run -all
+# VISION_SNAPSHOT_CDC PASS snapshots=19 asynchronous_periods=26/10 busy_requests_ignored=2 reset_recovery=12
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_snapshot_cdc.v(86)
+#    Time: 3372 ns  Iteration: 1  Instance: /tb_vision_snapshot_cdc
+# End time: 19:42:06 on Oct 01,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+Snapshot CDC regression passed. Logs: D:\FPGA\Project\camera\sim\cdc_regression
+Generated 30720 raster clocks, 18432 active pixels, 589 contour pixels
+** Warning: (vlib-34) Library already exists at "work".
+
+Model Technology ModelSim ALTERA vlog 10.3c Compiler 2014.09 Sep 20 2014
+Start time: 19:42:06 on Oct 01,2026
+vlog -work work D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_delay.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_window3.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_gaussian5.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_edge_stream.v D:\FPGA\Project\camera\sim\tb\tb_vision_delay.v D:\FPGA\Project\camera\sim\tb\tb_vision_edge_link.v D:\FPGA\Project\camera\sim\tb\tb_vision_edge_stream.v 
+-- Compiling module vision_delay
+-- Compiling module vision_window3
+-- Compiling module vision_gaussian5
+-- Compiling module vision_edge_stream
+-- Compiling module vision_edge_link3
+-- Compiling module tb_vision_delay
+-- Compiling module tb_vision_edge_link
+-- Compiling module tb_vision_edge_stream
+
+Top level modules:
+	tb_vision_delay
+	tb_vision_edge_link
+	tb_vision_edge_stream
+End time: 19:42:07 on Oct 01,2026, Elapsed time: 0:00:01
+Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib work tb_vision_delay -l vision_delay.log -do "run -all; quit -f" 
+# Start time: 19:42:07 on Oct 01,2026
+# Loading work.tb_vision_delay
+# Loading work.vision_delay
+# run -all
+# VISION_DELAY PASS CYCLES=0,1,2,17 and mid-run reset
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_delay.v(26)
+#    Time: 4085 ns  Iteration: 1  Instance: /tb_vision_delay
+# End time: 19:42:07 on Oct 01,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib work tb_vision_edge_link -l vision_edge_link.log -do "run -all; quit -f" 
+# Start time: 19:42:08 on Oct 01,2026
+# Loading work.tb_vision_edge_link
+# Loading work.vision_edge_link3
+# Loading work.vision_window3
+# Loading work.vision_delay
+# run -all
+# EDGE_LINK PASS bounded 2-step propagation latency=164
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_edge_link.v(24)
+#    Time: 52905 ns  Iteration: 1  Instance: /tb_vision_edge_link
+# End time: 19:42:08 on Oct 01,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib work tb_vision_edge_stream -l vision_edge_stream.log -do "run -all; quit -f" 
+# Start time: 19:42:08 on Oct 01,2026
+# Loading work.tb_vision_edge_stream
+# Loading work.vision_edge_stream
+# Loading work.vision_gaussian5
+# Loading work.vision_delay
+# Loading work.vision_window3
+# Loading work.vision_edge_link3
+# run -all
+# EDGE_STREAM PASS cycles=30720 active=18432 latency=493
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_edge_stream.v(40)
+#    Time: 312195 ns  Iteration: 1  Instance: /tb_vision_edge_stream
+# End time: 19:42:09 on Oct 01,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0
+Generated 1706880 raster clocks, 1228800 active pixels, 12448 contour pixels
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib work -gW=1024 -gH=600 -gHT=1344 -gVT=635 -gNF=2 tb_vision_edge_stream -l vision_edge_full.log -do "run -all; quit -f" 
+# Start time: 19:42:13 on Oct 01,2026
+# Loading work.tb_vision_edge_stream
+# Loading work.vision_edge_stream
+# Loading work.vision_gaussian5
+# Loading work.vision_delay
+# Loading work.vision_window3
+# Loading work.vision_edge_link3
+# run -all
+# EDGE_STREAM PASS cycles=1706880 active=1228800 latency=8077
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_edge_stream.v(40)
+#    Time: 17149635 ns  Iteration: 1  Instance: /tb_vision_edge_stream
+# End time: 19:43:20 on Oct 01,2026, Elapsed time: 0:01:07
+# Errors: 0, Warnings: 0
+Edge regression passed. Logs: D:\FPGA\Project\camera\sim\edge_regression
+Model Technology ModelSim ALTERA vlog 10.3c Compiler 2014.09 Sep 20 2014
+Start time: 19:43:20 on Oct 01,2026
+vlog -work work D:\FPGA\Project\camera\user_source\hdl_source\vision\binary_threshold.v D:\FPGA\Project\camera\user_source\hdl_source\vision\blob_feature.v D:\FPGA\Project\camera\user_source\hdl_source\vision\color_seg.v D:\FPGA\Project\camera\user_source\hdl_source\vision\line_buffer_3x3.v D:\FPGA\Project\camera\user_source\hdl_source\vision\logo_osd.v D:\FPGA\Project\camera\user_source\hdl_source\vision\morphology.v D:\FPGA\Project\camera\user_source\hdl_source\vision\osd_mixer.v D:\FPGA\Project\camera\user_source\hdl_source\vision\rgb_to_gray.v D:\FPGA\Project\camera\user_source\hdl_source\vision\sobel_edge.v D:\FPGA\Project\camera\user_source\hdl_source\vision\tracker.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_auto_threshold.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_buzzer.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_delay.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_edge_stream.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_gaussian5.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_hdmi_adapter.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_mode_ctrl.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_objects.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_osd_numbers.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_pipeline.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_snapshot_cdc.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_text_osd.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_threshold_gauss3.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_unsigned_divider.v D:\FPGA\Project\camera\user_source\hdl_source\vision\vision_window3.v 
+-- Compiling module binary_threshold
+-- Compiling module blob_feature
+-- Compiling module color_seg
+-- Compiling module line_buffer_3x3
+-- Compiling module logo_osd
+-- Compiling module morphology
+-- Compiling module morph_op_3x3
+-- Compiling module osd_mixer
+-- Compiling module rgb_to_gray
+-- Compiling module sobel_edge
+-- Compiling module tracker
+-- Compiling module vision_auto_threshold
+-- Compiling module vision_buzzer
+-- Compiling module vision_delay
+-- Compiling module vision_edge_stream
+-- Compiling module vision_edge_link3
+-- Compiling module vision_gaussian5
+-- Compiling module vision_hdmi_adapter
+-- Compiling module vision_mode_ctrl
+-- Compiling module vision_objects
+-- Compiling module vision_osd_numbers
+-- Compiling module vision_pipeline
+-- Compiling module vision_snapshot_cdc
+-- Compiling module vision_text_osd
+-- Compiling module vision_threshold_gauss3
+-- Compiling module vision_unsigned_divider
+-- Compiling module vision_window3
+
+Top level modules:
+	binary_threshold
+	blob_feature
+	line_buffer_3x3
+	morphology
+	osd_mixer
+	rgb_to_gray
+	sobel_edge
+	tracker
+	vision_buzzer
+	vision_hdmi_adapter
+	vision_mode_ctrl
+	vision_snapshot_cdc
+End time: 19:43:20 on Oct 01,2026, Elapsed time: 0:00:00
+Errors: 0, Warnings: 0
+Model Technology ModelSim ALTERA vlog 10.3c Compiler 2014.09 Sep 20 2014
+Start time: 19:43:20 on Oct 01,2026
+vlog -sv -work work D:\FPGA\Project\camera\sim\tb\tb_vision_integration.v 
+-- Compiling module tb_vision_integration
+
+Top level modules:
+	tb_vision_integration
+End time: 19:43:20 on Oct 01,2026, Elapsed time: 0:00:00
+Errors: 0, Warnings: 0
+Model Technology ModelSim ALTERA vlog 10.3c Compiler 2014.09 Sep 20 2014
+Start time: 19:43:20 on Oct 01,2026
+vlog -work work D:\FPGA\Project\camera\sim\tb\tb_vision_osd_numbers.v 
+-- Compiling module tb_vision_osd_numbers
+
+Top level modules:
+	tb_vision_osd_numbers
+End time: 19:43:21 on Oct 01,2026, Elapsed time: 0:00:01
+Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib work tb_vision_osd_numbers -l osd_numbers.log -do "run -all; quit -f" 
+# Start time: 19:43:21 on Oct 01,2026
+# Loading work.tb_vision_osd_numbers
+# Loading work.vision_osd_numbers
+# run -all
+# OSD NUMBERS PASS 352 values including overflow modulo10000
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_osd_numbers.v(19)
+#    Time: 57310 ns  Iteration: 1  Instance: /tb_vision_osd_numbers
+# End time: 19:43:21 on Oct 01,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib work tb_vision_integration -l integration.log -do "run -all; quit -f" 
+# Start time: 19:43:22 on Oct 01,2026
+# Loading sv_std.std
+# Loading work.tb_vision_integration
+# Loading work.vision_hdmi_adapter
+# Loading work.vision_delay
+# Loading work.vision_pipeline
+# Loading work.vision_edge_stream
+# Loading work.vision_gaussian5
+# Loading work.vision_window3
+# Loading work.vision_edge_link3
+# Loading work.vision_threshold_gauss3
+# Loading work.vision_auto_threshold
+# Loading work.vision_unsigned_divider
+# Loading work.vision_objects
+# Loading work.color_seg
+# Loading work.vision_osd_numbers
+# Loading work.vision_text_osd
+# Loading work.logo_osd
+# run -all
+# INTEGRATION PASS pixels=294912 background=146880 latency=1934 modes=5 midframe_changes=YES
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_integration.v(65)
+#    Time: 7392205 ns  Iteration: 1  Instance: /tb_vision_integration
+# End time: 19:44:02 on Oct 01,2026, Elapsed time: 0:00:40
+# Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib work -gW=1024 -gH=600 -gHT=1344 -gVT=635 tb_vision_integration -l integration_full.log -do "run -all; quit -f" 
+# Start time: 19:44:03 on Oct 01,2026
+# Loading sv_std.std
+# Loading work.tb_vision_integration
+# Loading work.vision_hdmi_adapter
+# Loading work.vision_delay
+# Loading work.vision_pipeline
+# Loading work.vision_edge_stream
+# Loading work.vision_gaussian5
+# Loading work.vision_window3
+# Loading work.vision_edge_link3
+# Loading work.vision_threshold_gauss3
+# Loading work.vision_auto_threshold
+# Loading work.vision_unsigned_divider
+# Loading work.vision_objects
+# Loading work.color_seg
+# Loading work.vision_osd_numbers
+# Loading work.vision_text_osd
+# Loading work.logo_osd
+# run -all
+# INTEGRATION PASS pixels=5529600 background=4099528 latency=8078 modes=5 midframe_changes=YES
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_integration.v(65)
+#    Time: 76890445 ns  Iteration: 1  Instance: /tb_vision_integration
+# End time: 19:52:17 on Oct 01,2026, Elapsed time: 0:08:14
+# Errors: 0, Warnings: 0
+Model Technology ModelSim ALTERA vlog 10.3c Compiler 2014.09 Sep 20 2014
+Start time: 19:52:17 on Oct 01,2026
+vlog -work work D:\FPGA\Project\camera\sim\tb\tb_vision_osd_render.v 
+-- Compiling module tb_vision_osd_render
+
+Top level modules:
+	tb_vision_osd_render
+End time: 19:52:17 on Oct 01,2026, Elapsed time: 0:00:00
+Errors: 0, Warnings: 0
+Reading C:/altera/14.1/modelsim_ase/tcl/vsim/pref.tcl
+
+# 10.3c
+
+# vsim -c -novopt -lib work tb_vision_osd_render -l osd_render.log -do "run -all; quit -f" 
+# Start time: 19:52:18 on Oct 01,2026
+# Loading work.tb_vision_osd_render
+# Loading work.vision_text_osd
+# Loading work.logo_osd
+# run -all
+# OSD RENDER PASS five modes
+# ** Note: $finish    : D:/FPGA/Project/camera/sim/tb/tb_vision_osd_render.v(29)
+#    Time: 3072 us  Iteration: 0  Instance: /tb_vision_osd_render
+# End time: 19:52:44 on Oct 01,2026, Elapsed time: 0:00:26
+# Errors: 0, Warnings: 0
+Integrated RTL regressions completed. TD implementation and board validation are separate.

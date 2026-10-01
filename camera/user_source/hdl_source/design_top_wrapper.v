@@ -2,16 +2,16 @@
 
 module design_top_wrapper (
     input wire        I_sys_clk,
-    input wire        I_rst_n,
+
       
     output wire       O_cam_scl,
     inout  wire       IO_cam_sda,
     output wire       O_cam_24m,
     output wire       O_cam_rst,
       
-    inout wire [1:0]  I_button,
+    input wire [3:0]  I_button,
 
-    output wire       O_screen_pwm,
+    output wire       O_buzzer,
     output wire       O_tmds_ch0_p,
     output wire       O_tmds_ch1_p,
     output wire       O_tmds_ch2_p,
@@ -38,6 +38,43 @@ module design_top_wrapper (
     inout wire[1:0]   ddr_dqs_n   
 );
 
+
+
+    // Board has no reset switch on legacy R10. FPGA initial state holds PLL
+    // reset until the external system clock has run for 65536 cycles.
+    reg [15:0] power_count=16'd0;
+    wire power_ready=&power_count;
+    always @(posedge I_sys_clk) if(!power_ready) power_count<=power_count+1'b1;
+    wire [2:0] S_mode_request,S_ae_state;
+    wire [1:0] S_algorithm_request;
+    wire S_invert_request,S_scharr_request,S_edge_binary_request;
+    wire S_vision_alarm,S_ae_fg_valid,S_ae_target_valid;
+    wire S_cfg_error,S_ae_cfg_error,S_ae_fault;
+    wire [35:0] S_ae_status;
+    wire S_read_de,S_read_user,S_read_last,S_read_hsync,S_read_vsync;
+    // video_out registers the read-enable and then its RGB output (two clocks).
+    // Request remains the original VTC DE, while all data consumers use this token.
+    assign S_vision_rd_req=S_hdmi_de;
+    vision_delay #(.WIDTH(5),.CYCLES(2)) u_ddr_read_token(
+      S_hdmi_pixel_clk,S_hdmi_rst_n,{S_hdmi_de,S_hdmi_user,S_hdmi_last,S_hdmi_hsync,S_hdmi_vsync},
+      {S_read_de,S_read_user,S_read_last,S_read_hsync,S_read_vsync});
+    vision_mode_ctrl u_mode_ctrl(.I_clk(S_hdmi_pixel_clk),.I_rst_n(S_hdmi_rst_n),.I_key(I_button),
+      .O_mode(S_mode_request),.O_threshold_algorithm(S_algorithm_request),
+      .O_invert(S_invert_request),.O_scharr(S_scharr_request),.O_edge_binary(S_edge_binary_request));
+    vision_buzzer u_buzzer(.I_clk(S_hdmi_pixel_clk),.I_rst_n(S_hdmi_rst_n),.I_alarm(S_vision_alarm),.O_buzzer(O_buzzer));
+    vision_snapshot_cdc u_ae_status(.I_src_clk(S_24m_clk),.I_src_rst_n(S_rst_n),
+      .I_data({(S_ae_fault|S_cfg_error),S_ae_state,S_ae,S_ag}),
+      .I_dst_clk(S_hdmi_pixel_clk),.I_dst_rst_n(S_hdmi_rst_n),.I_request(S_read_user),.O_data(S_ae_status));
+    reg capture_toggle,capture_fs_old;
+    (* async_reg="true" *) reg [2:0] capture_sync;
+    always @(posedge S_csi_rx_clk or negedge S_rst_n)
+      if(!S_rst_n) begin capture_toggle<=0;capture_fs_old<=0;end
+      else begin
+        capture_fs_old<=S_csi_frame_start;
+        if(S_csi_frame_start&&!capture_fs_old) capture_toggle<=~capture_toggle;
+      end
+    always @(posedge S_24m_clk or negedge S_rst_n)
+      if(!S_rst_n) capture_sync<=0;else capture_sync<={capture_sync[1:0],capture_toggle};
 
     wire        	S_100m_clk;
     wire        	S_24m_clk;
@@ -206,7 +243,7 @@ module design_top_wrapper (
     wire        S_lane_error_any;
 
 
-    assign O_screen_pwm = 1'b1;
+
     assign S_video_out_vsync = ~S_hdmi_vsync;
 	
 	
@@ -426,7 +463,7 @@ module design_top_wrapper (
 	
     PLL u_PLL(
         .refclk      ( I_sys_clk         ),
-        .reset    	 ( ~I_rst_n          ),
+        .reset    	 ( ~power_ready      ),
         
         .clk0_out    ( S_100m_clk        ),
         .clk1_out    ( S_24m_clk         ),
@@ -442,19 +479,17 @@ module design_top_wrapper (
 	
 
   
-  ae_set u_ae_set (
-      .I_clk(S_24m_clk),
-      .I_rst(~S_rst_n),
-      .I_btn({I_button,2'b11}),
-      .I_cam_cfg_done(S_cam_cfg_done),
-      .I_ae_cfg_done(S_ae_cfg_done),
-      .O_ae_req(S_ae_req),
-      .O_ae(S_ae),
-      .O_ag(S_ag)
-  );
-  
+    // STA derives 24.074 MHz; use an upper clock bound so 100 ms is a minimum.
+    vision_auto_exposure_top #(.CTRL_CLK_HZ(24100000)) u_auto_exposure(
+      .I_video_clk(S_hdmi_pixel_clk),.I_video_rst_n(S_hdmi_rst_n),
+      .I_rgb(S_video_rd_data),.I_pixel_valid(S_read_de),.I_frame_start(S_read_user),
+      .I_roi_valid(1'b1),.I_fg_valid(S_ae_fg_valid),.I_target_valid(S_ae_target_valid),
+      .I_ctrl_clk(S_24m_clk),.I_ctrl_rst_n(S_rst_n),.I_capture_sof(capture_sync[2]^capture_sync[1]),
+      .I_cam_cfg_done(S_cam_cfg_done),.I_ae_cfg_done(S_ae_cfg_done),.I_ae_cfg_error(S_ae_cfg_error),
+      .O_ae_req(S_ae_req),.O_ae(S_ae),.O_ag(S_ag),.O_ae_state(S_ae_state),.O_fault(S_ae_fault));
+
     uicfgcs500 #(
-      .CLK_DIV(24000000 / 100000 - 1)
+      .CLK_DIV(241), .CTRL_CLK_HZ(24100000) // ~98.7 kHz at actual PLL frequency
   ) u_uicfgcs500 (
       .I_clk(S_24m_clk),  //系统时钟输入
       .I_rst_n(S_rst_n),  //系统复位输入
@@ -464,6 +499,7 @@ module design_top_wrapper (
       .O_cam_scl(O_cam_scl),  //I2C总线，SCL时钟
       .IO_cam_sda(IO_cam_sda),  //I2C总线，SDA数据
       .O_cfg_done(S_cam_cfg_done),  //摄像头寄存器初始化完成
+      .O_cfg_error(S_cfg_error),.O_ae_cfg_error(S_ae_cfg_error),.O_ae_busy(),
       .O_ae_cfg_done(S_ae_cfg_done)  //AE配置完成
   );
 	
@@ -678,18 +714,22 @@ isp_top u_isp_top (
     // The vision chain runs after DDR readback in the HDMI pixel clock domain.
     // This keeps the camera/CSI and DDR write domains unchanged.
     vision_hdmi_adapter #(
-        .IMG_W(1024), .IMG_H(600), .COORD_W(11), .PIPE_DELAY(6)
+        .IMG_W(1024), .IMG_H(600), .COORD_W(11), .H_TOTAL(1344)
     ) u_vision_hdmi_adapter (
         .I_clk          ( S_hdmi_pixel_clk ),
         .I_rst_n        ( S_hdmi_rst_n ),
-        .I_de           ( S_hdmi_de ),
-        .I_frame_start  ( S_hdmi_user ),
-        .I_line_end     ( S_hdmi_last ),
-        .I_frame_end    ( S_hdmi_last ),
-        .I_hsync        ( S_hdmi_hsync ),
-        .I_vsync        ( S_hdmi_vsync ),
+        .I_de           ( S_read_de ),
+        .I_frame_start  ( S_read_user ),
+        .I_line_end     ( S_read_last ),
+        .I_frame_end    ( 1'b0 ),
+        .I_hsync        ( S_read_hsync ),
+        .I_vsync        ( S_read_vsync ),
         .I_rgb          ( S_video_rd_data ),
-        .O_rd_req       ( S_vision_rd_req ),
+        .I_mode(S_mode_request),.I_algorithm(S_algorithm_request),
+        .I_invert(S_invert_request),.I_scharr(S_scharr_request),.I_edge_binary(S_edge_binary_request),
+        .I_ae_state(S_ae_status[34:32]),.I_exposure(S_ae_status[31:16]),.I_gain(S_ae_status[15:0]),.I_ae_fault(S_ae_status[35]),
+        .O_alarm(S_vision_alarm),.O_ae_fg_valid(S_ae_fg_valid),.O_ae_target_valid(S_ae_target_valid),
+        .O_rd_req       ( ),
         .O_de           ( S_vision_de ),
         .O_frame_start  ( S_vision_fs ),
         .O_line_end     ( S_vision_last ),

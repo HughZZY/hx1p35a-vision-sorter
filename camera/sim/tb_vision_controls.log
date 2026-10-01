@@ -1,0 +1,12 @@
+# vsim -c -novopt -lib controls_work tb_vision_controls -l tb_vision_controls.log -do "run -all; quit -f" 
+# Start time: 19:41:25 on Oct 01,2026
+# Loading controls_work.tb_vision_controls
+# Loading controls_work.vision_unsigned_divider
+# Loading controls_work.vision_mode_ctrl
+# Loading controls_work.vision_buzzer
+# run -all
+# PASS vision_controls divider keys buzzer tests
+# ** Note: $finish    : tb/tb_vision_controls.v(61)
+#    Time: 242140 ns  Iteration: 1  Instance: /tb_vision_controls
+# End time: 19:41:25 on Oct 01,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0

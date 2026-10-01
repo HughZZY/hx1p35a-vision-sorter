@@ -1,0 +1,12 @@
+{
+  "Start": "2026-10-01T19:57:10.7293690+08:00",
+  "End": "2026-10-01T19:57:20.8569136+08:00",
+  "Bitstream": "D:\\FPGA\\Project\\camera\\build\\integrated_20261001_194119_606_7e81df\\camera_integrated.bit",
+  "SHA256": "FCEDD0D66FC030A03492A07319671B8F4158D90A54C92A1A7FEBF62336AA5F22",
+  "Mode": "volatile SRAM / jtag",
+  "Host": "127.0.0.1:15555",
+  "HelperPID": 46600,
+  "ToolExitCode": 0,
+  "Status": "FAILED: PRG-8000 server connection and PRG-9525 chip validation errors; process exit 0 is not success",
+  "Log": "D:\\FPGA\\Project\\camera\\sim\\board_precheck\\sram_download_20261001_195710.log"
+}

@@ -1,168 +1,92 @@
-
-/*******************************MILIANKE*******************************
-*Company : MiLianKe Electronic Technology Co., Ltd.
-*WebSite:https://www.milianke.com
-*TechWeb:https://www.uisrc.com
-*tmall-shop:https://milianke.tmall.com
-*jd-shop:https://milianke.jd.com
-*taobao-shop1: https://milianke.taobao.com
-*Create Date: 2019/12/17
-*Module Name:uicfg7611
-*File Name:uicfg7611.v
-*Description: 
-*The reference demo provided by Milianke is only used for learning. 
-*We cannot ensure that the demo itself is free of bugs, so users 
-*should be responsible for the technical problems and consequences
-*caused by the use of their own products.
-*Copyright: Copyright (c) MiLianKe
-*All rights reserved.
-*Revision: 1.0
-*Signal description
-*1) I_ input
-*2) O_ output
-*3) IO_ input output
-*4) S_ system internal signal
-*5) _n activ low
-*6) _dg debug signal 
-*7) _r delay or register
-*8) _s state mechine
-*********************************************************************/
-
-/*******************************uicfg7611***************************
---1.ADV7611芯片配置驱动程序
-*********************************************************************/
-
-`timescale 1ns / 1ns
-
-module uicfgcs500#
-(
-parameter	 CLK_DIV  = 16'd999
-)
-(
-input  wire             I_clk,  //系统时钟输入
-input  wire             I_rst_n,  //系统复位输入
-input  wire             I_ae_req,//摄像头AE控制
-input  wire	 [15:0] 	I_ae,
-input  wire	 [15:0] 	I_ag,
-output wire             O_cam_scl, //I2C总线，SCL时钟
-inout  wire             IO_cam_sda, //I2C总线，SDA数据
-output reg              O_cfg_done, //配置完成
-output reg              O_ae_cfg_done
-);	
-
-localparam CAM_ID = 8'h6C;
-//内部计数器产生一个延迟复位
-reg[7:0] rst_cnt =0;
-always@(posedge I_clk or negedge I_rst_n)  
-    if(I_rst_n == 1'b0) //复位初始化寄存器
-        rst_cnt<= 8'd0; 
-    else if(rst_cnt[7] == 1'b0)
-       rst_cnt <= rst_cnt + 1'b1; 
-    else 
-       rst_cnt <= rst_cnt; 
-
-reg  iic_req;//请求操作I2C控制器信号
-wire ic_busy; //I2C控制器忙信号 
-reg  [31:0] wr_data;     //写数据寄存器
-reg  [1 :0] TS_S = 2'd0; //状态机寄存器
-reg  [8 :0] reg_index;   //寄存索引
-wire [23:0] REG_DATA;    //寄存器数据
-wire [23:0] REG_DATA_REG;    //寄存器数据
-wire [23:0] REG_DATA_AE;    //寄存器数据
-wire [8 :0] REG_SIZE;    //寄存器数量
-wire [8 :0] REG_SIZE_REG;    //寄存器数量
-wire [8 :0] REG_SIZE_AE;    //寄存器数量
-
-always@(posedge I_clk ) begin 
-    if(rst_cnt[7] == 1'b0)begin //复位初始化寄存器
-        reg_index  <= 9'd0;
-        iic_req    <= 1'b0;
-        wr_data    <= 32'd0;
-        O_cfg_done <= 1'b0;
-        O_ae_cfg_done <= 1'b0;
-        TS_S     <= 2'd0;    
-    end
-    else begin
-        case(TS_S)
-        0:if(reg_index == REG_SIZE && O_cfg_done == 1'b0) begin//如果配置完成
-            O_cfg_done <= 1'b1;       //设置 cfg_done标准
-        end 
-        else if(reg_index == REG_SIZE && O_ae_cfg_done == 1'b0) begin//如果配置完成
-            O_ae_cfg_done <= 1'b1;       //设置 cfg_done标准
-        end 
-        else if(I_ae_req)begin
-            O_ae_cfg_done <= 0;
-            reg_index   <= 0;
-        end
-        else if((O_cfg_done&O_ae_cfg_done) == 1'b0)
-            TS_S <= 2'd1;           //下一个状态
-        1:if(!iic_busy)begin        //当总线非忙，才可以操作I2C控制器
-            iic_req  <= 1'b1;       //请求操作I2C控制器
-			wr_data[7  :0] <= CAM_ID;           //器件地址   
-			wr_data[15 :8] <= REG_DATA[23:16];  //寄存器地址-高8bit    
-			wr_data[23:16] <= REG_DATA[15: 8];  //寄存器地址-低8bit  
-            wr_data[31:24] <= REG_DATA[7 : 0];  //寄存器数据
-            TS_S      <= 2'd2; //下一个状态
-        end    
-        2:if(iic_busy)begin
-             iic_req  <= 1'b0;  //重置 iic_req =0
-             TS_S     <= 2'd3;  //下一个状态
-        end
-        3:if(!iic_busy)begin  //当总线非忙，才可以操作I2C控制器 
-			reg_index<= reg_index + 1'b1;//寄存器索引加1
-			TS_S    <= 2'd0;//回到初始状态
-        end 
-        endcase
-   end
-end
-
-assign REG_DATA = (O_cfg_done == 0) ? REG_DATA_REG : REG_DATA_AE;
-assign REG_SIZE = (O_cfg_done == 0) ? REG_SIZE_REG : REG_SIZE_AE;
-
-//例化I2C控制模块
-uii2c#
-(
-.WMEN_LEN(4),     //最大支持一次写入4BYTE(包含器件地址)
-.RMEN_LEN(1),     //最大支持一次读出1BYTE
-.CLK_DIV(CLK_DIV) //100KHZ I2C总线时钟
-)
-uii2c_inst
-(
-.I_clk(I_clk),//系统时钟
-.I_rstn(rst_cnt[7]),//系统复位
-.O_iic_scl(O_cam_scl),//I2C SCL总线时钟
-.IO_iic_sda(IO_cam_sda),//I2C SDA数据总线
-.I_wr_data(wr_data),//写数据寄存器
-.I_wr_cnt(8'd4),//需要写的数据BYTES
-.O_rd_data(),   //读数据寄存器
-.I_rd_cnt(8'd0),//需要读的数据BYTES
-.I_iic_mode(1'b0),//读模式设置
-.I_iic_req(iic_req),//I2C控制器请求
-.O_iic_busy(iic_busy)//I2C控制器忙
+// SC500CS sequencer. Mode table remains the supplied MiLianKe reference.
+module uicfgcs500 #(
+    parameter integer CLK_DIV=239,
+    parameter integer CTRL_CLK_HZ=24000000,
+    parameter integer WRITE_TIMEOUT_CYCLES=CTRL_CLK_HZ/500,
+    parameter integer BATCH_TIMEOUT_CYCLES=CTRL_CLK_HZ/50
+)(
+    input wire I_clk, input wire I_rst_n,
+    input wire I_ae_req, input wire [15:0] I_ae, input wire [15:0] I_ag,
+    output wire O_cam_scl, inout wire IO_cam_sda,
+    output reg O_cfg_done, output reg O_ae_cfg_done,
+    output reg O_cfg_error, output reg O_ae_cfg_error, output wire O_ae_busy
 );
-
-
-//例化CAM的寄存器配置表
-uics500reg uics500reg_inst
-(
-.REG_SIZE(REG_SIZE_REG),  //寄存器数量
-.REG_INDEX(reg_index),    //寄存索引
-.REG_DATA(REG_DATA_REG)   //寄存器数据
-);  
-
-wire 	[15:0] 	w_gain_val; 
-SC500GainTbl gain_tbl (.I_clk(I_clk), .I_rstn(rst_cnt[7]==1'b0), .I(I_ag - 16), .O(w_gain_val));
-//例化CAM AE的寄存器配置表
-uics500regAE uics500regAE_inst
-(
-.REG_SIZE(REG_SIZE_AE),  //寄存器数量
-.REG_INDEX(reg_index),//寄存索引
-.REG_DATA(REG_DATA_AE),   //寄存器数据
-.I_AG(w_gain_val),
-.I_AE(I_ae)
-);  
-
-
-
-
+    localparam BOOT=0, PREP=1, LAUNCH=2, WAIT_WRITE=3, NEXT=4, IDLE=5, FAIL=6;
+    reg [2:0] state;
+    reg [8:0] index;
+    reg [15:0] boot_count;
+    reg init_batch, retry_used;
+    reg [15:0] ae_snapshot, ag_snapshot;
+    reg [23:0] tx_data;
+    reg tx_start, tx_reset_n;
+    wire tx_busy, tx_done, tx_error;
+    reg [31:0] write_timer, batch_timer;
+    wire [31:0] init_data, ae_data;
+    wire [8:0] init_size, ae_size;
+    wire [15:0] gain_value;
+    assign O_ae_busy = !init_batch && state!=IDLE && state!=FAIL;
+    uics500reg init_rom(.REG_INDEX(index),.REG_DATA(init_data),.REG_SIZE(init_size));
+    SC500GainTbl gain_rom(.I_clk(I_clk),.I_rstn(I_rst_n),.I(ag_snapshot[6:0]-7'd16),.O(gain_value));
+    uics500regAE ae_rom(.REG_INDEX(index),.REG_DATA(ae_data),.REG_SIZE(ae_size),.I_AE(ae_snapshot),.I_AG(gain_value));
+    vision_i2c_write #(.CLK_DIV(CLK_DIV)) writer(
+        .I_clk(I_clk),.I_rst_n(I_rst_n && tx_reset_n),.I_start(tx_start),.I_reg_data(tx_data),
+        .O_busy(tx_busy),.O_done(tx_done),.O_error(tx_error),.O_scl(O_cam_scl),.IO_sda(IO_cam_sda));
+    function [15:0] clamp_ae;
+        input [15:0] value;
+        begin clamp_ae=value<3 ? 16'd3 : (value>2244 ? 16'd2244:value); end
+    endfunction
+    function [15:0] clamp_ag;
+        input [15:0] value;
+        begin clamp_ag=value<16 ? 16'd16 : (value>80 ? 16'd80:value); end
+    endfunction
+    always @(posedge I_clk or negedge I_rst_n) begin
+        if(!I_rst_n) begin
+            state<=BOOT; index<=0; boot_count<=0; init_batch<=1; retry_used<=0;
+            ae_snapshot<=2244; ag_snapshot<=80; tx_data<=0; tx_start<=0; tx_reset_n<=1;
+            write_timer<=0; batch_timer<=0; O_cfg_done<=0; O_ae_cfg_done<=0;
+            O_cfg_error<=0; O_ae_cfg_error<=0;
+        end else begin
+            tx_start<=0; tx_reset_n<=1;
+            if(state!=IDLE && state!=BOOT && state!=FAIL && !init_batch) batch_timer<=batch_timer+1'b1;
+            case(state)
+                BOOT: if(boot_count==16'd255) begin index<=0; state<=PREP; end
+                      else boot_count<=boot_count+1'b1;
+                PREP: begin tx_data<=init_batch ? init_data[23:0] : ae_data[23:0]; state<=LAUNCH; end
+                LAUNCH: begin tx_start<=1; write_timer<=0; state<=WAIT_WRITE; end
+                WAIT_WRITE: begin
+                    write_timer<=write_timer+1'b1;
+                    if(tx_done) begin if(tx_error) state<=FAIL; else state<=NEXT; end
+                    else if(write_timer>=WRITE_TIMEOUT_CYCLES-1) begin tx_reset_n<=0; state<=FAIL; end
+                end
+                NEXT: begin
+                    if(index+1 == (init_batch ? init_size : ae_size)) begin
+                        index<=0;
+                        if(init_batch) begin
+                            // Reset the table index before changing ROMs; no 391 default-register writes.
+                            init_batch<=0; O_cfg_done<=1; retry_used<=0; batch_timer<=0;
+                            ae_snapshot<=2244; ag_snapshot<=80; state<=PREP;
+                        end else begin O_ae_cfg_done<=1; state<=IDLE; end
+                    end else begin index<=index+1'b1; state<=PREP; end
+                end
+                IDLE: if(I_ae_req && O_cfg_done) begin
+                    ae_snapshot<=clamp_ae(I_ae); ag_snapshot<=clamp_ag(I_ag);
+                    index<=0; retry_used<=0; batch_timer<=0;
+                    O_ae_cfg_done<=0; O_ae_cfg_error<=0; state<=PREP;
+                end
+                FAIL: begin
+                    tx_reset_n<=0;
+                    if(!retry_used) begin
+                        retry_used<=1; index<=0; batch_timer<=0; state<=BOOT; boot_count<=0;
+                    end else begin
+                        if(init_batch) O_cfg_error<=1; else O_ae_cfg_error<=1;
+                    end
+                end
+                default: state<=FAIL;
+            endcase
+            // Full mode initialization exceeds 20 ms at 100 kHz; this watchdog covers AE batches.
+            if(!init_batch && state!=IDLE && state!=BOOT && state!=FAIL && batch_timer>=BATCH_TIMEOUT_CYCLES-1) begin
+                tx_reset_n<=0; state<=FAIL;
+            end
+        end
+    end
 endmodule

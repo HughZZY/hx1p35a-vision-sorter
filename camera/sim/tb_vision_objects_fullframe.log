@@ -1,0 +1,13 @@
+# vsim -c -novopt -lib objects_work tb_vision_objects_fullframe -l tb_vision_objects_fullframe.log -do "run -all; quit -f" 
+# Start time: 19:41:50 on Oct 01,2026
+# Loading objects_work.tb_vision_objects_fullframe
+# Loading objects_work.vision_objects
+# run -all
+# FULL frame=1 analysis_cycles=116193 valid=0000 colours=b5 shapes=00
+# FULL frame=2 analysis_cycles=116177 valid=0000 colours=b5 shapes=00
+# FULL frame=3 analysis_cycles=116177 valid=1111 colours=b5 shapes=65
+# PASS vision_objects full 1024x600 continuous video max_analysis_cycles=116193
+# ** Note: $finish    : tb/tb_vision_objects_fullframe.v(54)
+#    Time: 34137660 ns  Iteration: 1  Instance: /tb_vision_objects_fullframe
+# End time: 19:42:01 on Oct 01,2026, Elapsed time: 0:00:11
+# Errors: 0, Warnings: 0
