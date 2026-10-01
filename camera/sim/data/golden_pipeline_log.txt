@@ -1,0 +1,8 @@
+frame 0 area=104 bbox=(6,8)-(18,15) c=(12,11) track=(0,0) present=0 count=0 stationary=0
+frame 1 area=104 bbox=(8,8)-(20,15) c=(14,11) track=(12,11) present=0 count=0 stationary=0
+frame 2 area=104 bbox=(10,8)-(22,15) c=(16,11) track=(14,11) present=0 count=0 stationary=0
+frame 3 area=104 bbox=(12,8)-(24,15) c=(18,11) track=(16,11) present=1 count=1 stationary=0
+frame 4 area=104 bbox=(12,8)-(24,15) c=(18,11) track=(18,11) present=1 count=1 stationary=0
+frame 5 area=104 bbox=(12,8)-(24,15) c=(18,11) track=(18,11) present=1 count=1 stationary=1
+frame 6 area=104 bbox=(12,8)-(24,15) c=(18,11) track=(18,11) present=1 count=1 stationary=2
+frame 7 area=104 bbox=(12,8)-(24,15) c=(18,11) track=(18,11) present=1 count=1 stationary=3
