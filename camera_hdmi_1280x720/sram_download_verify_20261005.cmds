@@ -1,0 +1,5 @@
+connect_cable -host_name 127.0.0.1:15555
+read_device_id -host_name 127.0.0.1:15555
+download -mode jtag -bit {D:/FPGA/Project/camera_hdmi_1280x720/build/integrated_20261005_165320_575_4781b7/camera_integrated.bit} -host_name 127.0.0.1:15555
+download -mode x_rdbk -bit {D:/FPGA/Project/camera_hdmi_1280x720/build/integrated_20261005_165320_575_4781b7/camera_integrated.bit} -host_name 127.0.0.1:15555
+exit
