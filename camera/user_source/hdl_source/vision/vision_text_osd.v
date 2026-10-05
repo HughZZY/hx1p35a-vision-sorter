@@ -20,6 +20,12 @@ module vision_text_osd #(
 );
  wire logo_hit;
  logo_osd #(.X0(16),.Y0(IMG_H-50)) u_logo(.I_x(I_x),.I_y(I_y),.O_hit(logo_hit));
+ // The ROM is a monochrome mask. The official mark uses red horizontal
+ // stripes in the right-hand triangle and navy for the ALOGIC lettering.
+// Official ALOGIC colors: only the triangular stripe block is red.  Keep the
+// adjacent LOGIC lettering blue; its left edge starts immediately after x=50.
+wire logo_red = logo_hit && (I_x >= 16+26) && (I_x < 16+50) &&
+                 (I_y >= IMG_H-50) && (I_y < IMG_H-34);
 function [34:0] glyph;
  input [7:0] c;
  begin case(c)
@@ -297,7 +303,10 @@ endfunction
   ink=24'hffffff;line_text={96{8'd32}};
   for(k=0;k<4;k=k+1) if(I_objects_valid[k]) n=n+1;
   if(I_mode==1) begin
-   if(I_x==IMG_W/2) O_rgb=24'hffff00;
+   // The inspection/counting line is at 4/5 of the active image width.
+   if(I_x==(IMG_W*4)/5) O_rgb=24'hffff00;
+   // A cyan centerline provides a stable horizontal reference in Color mode.
+   if(I_y==IMG_H/2) O_rgb=24'h00ffff;
    for(k=0;k<4;k=k+1) begin
     ox0=I_x_min[k*COORD_W+:COORD_W];oy0=I_y_min[k*COORD_W+:COORD_W];
     ox1=I_x_max[k*COORD_W+:COORD_W];oy1=I_y_max[k*COORD_W+:COORD_W];
@@ -321,7 +330,7 @@ endfunction
     end
    end
   end
-  if(logo_hit) begin O_rgb=24'h4068c0;text_hit=0;end
+  if(logo_hit) begin O_rgb=logo_red ? 24'he5232f : 24'h18264a;text_hit=0;end
   if(I_x>=8&&I_x<776&&I_x<IMG_W-8&&I_y>=8&&I_y<40) begin
    panel=1;col=(I_x-8)>>3;row=(I_y-8)>>4;xx=(I_x-8)&7;yy=((I_y-8)&15)>>1;
    if(row==0) begin

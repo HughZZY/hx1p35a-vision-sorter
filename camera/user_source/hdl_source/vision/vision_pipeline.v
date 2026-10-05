@@ -45,7 +45,7 @@ module vision_pipeline #(parameter integer IMG_W=1024,IMG_H=600,H_TOTAL=1344,COO
  wire [3:0] object_valid,clipped;wire [4*COORD_W-1:0] xmin,ymin,xmax,ymax,cx,cy;
  wire [7:0] colors,shapes;wire [31:0] ids,result_frame;wire [35:0] angle;
  wire [11:0] alarms;wire analysis_valid,overflow,deadline,target_overflow;
- vision_objects #(.IMG_W(IMG_W),.IMG_H(IMG_H),.COORD_W(COORD_W),.MIN_AREA(MIN_AREA),.LINE_X(IMG_W/2)) u_objects(
+ vision_objects #(.IMG_W(IMG_W),.IMG_H(IMG_H),.COORD_W(COORD_W),.MIN_AREA(MIN_AREA),.LINE_X((IMG_W*4)/5)) u_objects(
   .I_clk(I_clk),.I_rst_n(I_rst_n),.I_de(I_de),.I_frame_start(I_frame_start),.I_frame_end(I_frame_end),
   .I_x(I_x),.I_y(I_y),.I_rgb(I_rgb),.O_valid(object_valid),.O_x_min(xmin),.O_y_min(ymin),
   .O_x_max(xmax),.O_y_max(ymax),.O_cx(cx),.O_cy(cy),.O_color(colors),.O_shape(shapes),

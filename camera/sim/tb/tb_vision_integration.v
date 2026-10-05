@@ -47,9 +47,10 @@ module tb_vision_integration;
     expected=original;
     if(frame_mode(rf)==2) expected={8'(gray),8'(gray),8'(gray)};
     if(frame_mode(rf)==3) expected={24{(gray>96)^(rf==4)}};
-    // No coloured foreground. Exclude only actual OSD regions and Color line.
+    // No coloured foreground. Exclude actual OSD regions and Color guide lines.
     if(!(rx>=8&&rx<776&&rx<W-8&&ry>=8&&ry<40)&&
-       !(rx>=16&&rx<144&&ry>=H-50&&ry<H-18)&&!(frame_mode(rf)==1&&rx==W/2)) begin
+       !(rx>=16&&rx<144&&ry>=H-50&&ry<H-18)&&
+       !(frame_mode(rf)==1&&((rx==(W*4)/5)||(ry==H/2)))) begin
      if(frame_mode(rf)!=4) begin
       background_count=background_count+1;
       if(pix!==expected) begin
