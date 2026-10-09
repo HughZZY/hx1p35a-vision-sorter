@@ -48,9 +48,13 @@ module design_top_wrapper (
     wire [2:0] S_mode_request,S_ae_state;
     wire [1:0] S_algorithm_request;
     wire S_invert_request,S_scharr_request,S_edge_binary_request;
-    wire S_vision_alarm,S_ae_fg_valid,S_ae_target_valid;
+    wire S_vision_alarm,S_ae_fg_valid,S_ae_target_valid,S_ae_roi_valid;
     wire S_cfg_error,S_ae_cfg_error,S_ae_fault;
     wire [35:0] S_ae_status;
+    wire [43:0] S_wb_camera,S_wb_display;
+    vision_snapshot_cdc #(.WIDTH(44)) u_wb_status(
+      .I_src_clk(S_csi_rx_clk),.I_src_rst_n(S_rst_n),.I_data(S_wb_camera),
+      .I_dst_clk(S_hdmi_pixel_clk),.I_dst_rst_n(S_hdmi_rst_n),.I_request(S_read_user),.O_data(S_wb_display));
     wire S_read_de,S_read_user,S_read_last,S_read_hsync,S_read_vsync;
     // The DDR frame remains 1024x600.  The HDMI preview reads only the centered
     // window inside the 1280x720 timing raster.
@@ -58,10 +62,15 @@ module design_top_wrapper (
     vision_delay #(.WIDTH(5),.CYCLES(2)) u_ddr_read_token(
       S_hdmi_pixel_clk,S_hdmi_rst_n,{S_hdmi_window_req,S_hdmi_window_user,S_hdmi_window_last,S_hdmi_hsync,S_hdmi_vsync},
       {S_read_de,S_read_user,S_read_last,S_read_hsync,S_read_vsync});
-    vision_mode_ctrl u_mode_ctrl(.I_clk(S_hdmi_pixel_clk),.I_rst_n(S_hdmi_rst_n),.I_key(I_button),
-      .O_mode(S_mode_request),.O_threshold_algorithm(S_algorithm_request),
-      .O_invert(S_invert_request),.O_scharr(S_scharr_request),.O_edge_binary(S_edge_binary_request));
-    vision_buzzer u_buzzer(.I_clk(S_hdmi_pixel_clk),.I_rst_n(S_hdmi_rst_n),.I_alarm(S_vision_alarm),.O_buzzer(O_buzzer));
+    // This build is intentionally a fixed Color inspection image. The
+    // navigation keys remain board inputs for pin compatibility, but are not
+    // instantiated or used while tuning the camera color thresholds.
+    assign S_mode_request        = 3'd1; // Color
+    assign S_algorithm_request   = 2'd1; // balanced channel differences
+    assign S_invert_request      = 1'b0;
+    assign S_scharr_request      = 1'b1;
+    assign S_edge_binary_request = 1'b1;
+    vision_buzzer #(.CLK_HZ(75000000)) u_buzzer(.I_clk(S_hdmi_pixel_clk),.I_rst_n(S_hdmi_rst_n),.I_alarm(S_vision_alarm),.O_buzzer(O_buzzer));
     vision_snapshot_cdc u_ae_status(.I_src_clk(S_24m_clk),.I_src_rst_n(S_rst_n),
       .I_data({(S_ae_fault|S_cfg_error),S_ae_state,S_ae,S_ag}),
       .I_dst_clk(S_hdmi_pixel_clk),.I_dst_rst_n(S_hdmi_rst_n),.I_request(S_read_user),.O_data(S_ae_status));
@@ -191,6 +200,15 @@ module design_top_wrapper (
     wire        S_hdmi_out_hsync;
     wire        S_hdmi_out_de;
     wire[23:0]  S_hdmi_out_data;
+    // The vision chain consumes the centered 1024x600 window and adds a
+    // fixed 2+latency clock delay. Keep the external 1280x720 raster intact;
+    // only the window pixels are replaced by the processed stream.
+    wire        S_hdmi_full_vsync_d;
+    wire        S_hdmi_full_hsync_d;
+    wire        S_hdmi_full_de_d;
+    wire        S_hdmi_full_user_d;
+    wire        S_hdmi_full_last_d;
+    localparam integer VISION_RASTER_DELAY = 2 + 6*1650 + 17;
 
     wire[23:0]  S_video_rd_data;
     wire        S_vision_rd_req;
@@ -488,7 +506,7 @@ module design_top_wrapper (
     vision_auto_exposure_top #(.CTRL_CLK_HZ(24100000)) u_auto_exposure(
       .I_video_clk(S_hdmi_pixel_clk),.I_video_rst_n(S_hdmi_rst_n),
       .I_rgb(S_video_rd_data),.I_pixel_valid(S_read_de),.I_frame_start(S_read_user),
-      .I_roi_valid(1'b1),.I_fg_valid(S_ae_fg_valid),.I_target_valid(S_ae_target_valid),
+      .I_roi_valid(S_ae_roi_valid),.I_fg_valid(S_ae_fg_valid),.I_target_valid(S_ae_target_valid),
       .I_ctrl_clk(S_24m_clk),.I_ctrl_rst_n(S_rst_n),.I_capture_sof(capture_sync[2]^capture_sync[1]),
       .I_cam_cfg_done(S_cam_cfg_done),.I_ae_cfg_done(S_ae_cfg_done),.I_ae_cfg_error(S_ae_cfg_error),
       .O_ae_req(S_ae_req),.O_ae(S_ae),.O_ag(S_ag),.O_ae_state(S_ae_state),.O_fault(S_ae_fault));
@@ -645,6 +663,7 @@ u_image_correction (
 
 //ISP算法顶层模块
 isp_top u_isp_top (
+.O_wb(S_wb_camera),
 .axi4s_video_aclk(S_csi_rx_clk),
 .I_rst_n         (S_rst_n),
 .I_tlast         (S_raw_tlast	),
@@ -716,10 +735,11 @@ isp_top u_isp_top (
         .O_vdieo_data        ( S_video_rd_data      )
     );
 
-    // The vision chain runs after DDR readback in the HDMI pixel clock domain.
-    // This keeps the camera/CSI and DDR write domains unchanged.
+    // Reuse the camera project's connected-component, tracker and text OSD
+    // chain on the centered 1024x600 camera window. The adapter delays the
+    // full HDMI sync raster by the same fixed vision-pipeline latency.
     vision_hdmi_adapter #(
-        .IMG_W(1024), .IMG_H(600), .COORD_W(11), .H_TOTAL(1650)
+        .IMG_W(1024), .IMG_H(600), .COORD_W(11), .H_TOTAL(1650), .COLOR_ONLY(1)
     ) u_vision_hdmi_adapter (
         .I_clk          ( S_hdmi_pixel_clk ),
         .I_rst_n        ( S_hdmi_rst_n ),
@@ -730,10 +750,20 @@ isp_top u_isp_top (
         .I_hsync        ( S_read_hsync ),
         .I_vsync        ( S_read_vsync ),
         .I_rgb          ( S_video_rd_data ),
-        .I_mode(S_mode_request),.I_algorithm(S_algorithm_request),
-        .I_invert(S_invert_request),.I_scharr(S_scharr_request),.I_edge_binary(S_edge_binary_request),
-        .I_ae_state(S_ae_status[34:32]),.I_exposure(S_ae_status[31:16]),.I_gain(S_ae_status[15:0]),.I_ae_fault(S_ae_status[35]),
-        .O_alarm(S_vision_alarm),.O_ae_fg_valid(S_ae_fg_valid),.O_ae_target_valid(S_ae_target_valid),
+        .I_mode         ( S_mode_request ),
+        .I_algorithm    ( S_algorithm_request ),
+        .I_invert       ( S_invert_request ),
+        .I_scharr       ( S_scharr_request ),
+        .I_edge_binary  ( S_edge_binary_request ),
+        .I_ae_state     ( S_ae_status[34:32] ),
+        .I_exposure     ( S_ae_status[31:16] ),
+        .I_gain         ( S_ae_status[15:0] ),
+        .I_wb           ( S_wb_display ),
+        .I_ae_fault     ( S_ae_status[35] ),
+        .O_alarm        ( S_vision_alarm ),
+        .O_ae_fg_valid  ( S_ae_fg_valid ),
+        .O_ae_target_valid ( S_ae_target_valid ),
+        .O_ae_roi_valid ( S_ae_roi_valid ),
         .O_rd_req       ( ),
         .O_de           ( S_vision_de ),
         .O_frame_start  ( S_vision_fs ),
@@ -746,8 +776,6 @@ isp_top u_isp_top (
         .O_track_present( S_vision_present ),
         .O_count        ( S_vision_count )
     );
-
-
 
     mc_to_user_interface u_mc_to_user_interface(
         .I_clk                   ( S_ddr_clk               ),
@@ -851,32 +879,15 @@ isp_top u_isp_top (
         .lock     ( S_hdmi_pll_lock )
     );
 
-    hdmi_mixer #(
-        .H_OFFSET   ( 0    ),
-        .V_OFFSET   ( 0    ),
-        .IMG_WIDTH  ( 1024 ),
-        .IMG_HEIGHT ( 600  ),
-        .DEBUG_MODE ( 0    )
-    )u_hdmi_mixer(
-        .I_clk           ( S_hdmi_pixel_clk   ),
-        .I_rst_n         ( S_hdmi_rst_n       ),
-        .I_video_vsync   ( S_hdmi_vsync       ),
-        .I_video_hsync   ( S_hdmi_hsync       ),
-        .I_video_de      ( S_hdmi_window_req  ),
-        .I_video_user    ( S_hdmi_window_user ),
-        .I_video_last    ( S_hdmi_window_last ),
-        .I_video_rd_req  ( S_hdmi_window_req  ),
-        .I_output_de     ( S_hdmi_de          ),
-        .I_output_user   ( S_hdmi_user        ),
-        .I_output_last   ( S_hdmi_last        ),
-        .I_debug_status  ( S_hdmi_debug_status),
-        .O_video_rd_en   ( S_hdmi_window_rd_en),
-        .I_video_rd_data ( S_video_rd_data    ),
-        .O_hdmi_vsync    ( S_hdmi_out_vsync   ),
-        .O_hdmi_hsync    ( S_hdmi_out_hsync   ),
-        .O_hdmi_de       ( S_hdmi_out_de      ),
-        .O_hdmi_data     ( S_hdmi_out_data    )
-    );
+    assign S_hdmi_window_rd_en = S_hdmi_window_req;
+    vision_delay #(.WIDTH(5),.CYCLES(VISION_RASTER_DELAY)) u_hdmi_raster_delay(
+        S_hdmi_pixel_clk, S_hdmi_rst_n,
+        {S_hdmi_vsync,S_hdmi_hsync,S_hdmi_de,S_hdmi_user,S_hdmi_last},
+        {S_hdmi_full_vsync_d,S_hdmi_full_hsync_d,S_hdmi_full_de_d,S_hdmi_full_user_d,S_hdmi_full_last_d});
+    assign S_hdmi_out_vsync = S_hdmi_full_vsync_d;
+    assign S_hdmi_out_hsync = S_hdmi_full_hsync_d;
+    assign S_hdmi_out_de = S_hdmi_full_de_d;
+    assign S_hdmi_out_data = (S_hdmi_full_de_d && S_vision_de) ? S_vision_rgb : 24'd0;
 
     hdmi_tx u_hdmi_tx(
         .I_pixel_clk        ( S_hdmi_pixel_clk  ),

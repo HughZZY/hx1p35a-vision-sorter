@@ -1,0 +1,16 @@
+{
+  "SchemaVersion": 1,
+  "Qualified": true,
+  "Scope": "Routed setup and hold under the supplied design constraints; not board validation",
+  "Report": "final_timing.rpt",
+  "ReportSHA256": "DDC31B6072591D438FE35A8B275CADB05241862DC04EB753CA8A1AA49C8D0183",
+  "Confidence": "Routed",
+  "Corners": "Slow and Fast; max and min checked",
+  "CoveragePercent": 94.90,
+  "SetupWNSns": 0.104,
+  "SetupTNSns": 0.000,
+  "HoldWNSns": 0.020,
+  "HoldTNSns": 0.000,
+  "Issues": [],
+  "BitstreamSHA256": "82B9F2EB391A2B385B6DB89A83400D2BECDFD23E948327FAC6D6043307A66F29"
+}

@@ -1,5 +1,28 @@
 # camera
 
+## Current Color build (2026-10-09)
+
+The current image is fixed Color inspection with 1280x720 HDMI at 75 MHz and
+a centered 1024x600 camera window. It includes black-level correction of 16
+per channel, one ISP smoothing pass, white-paper reference calibration,
+magenta visual alarms, and a buzzer qualified by five consecutive anomalous
+frames per object/reason, including Tilt. Keep the physical SW5 connected.
+The user confirmed the current parameters work successfully on 2026-10-09.
+
+The qualified image and matching readback mask are in
+`build/integrated_20261009_125827_952_9f7a43/`. Routed setup/hold WNS are
++0.104/+0.020 ns, with zero TNS. All 23 full regression tests passed, and
+SRAM download plus masked readback completed. See
+[the current verification record](BUZZER_DEBOUNCE_20261009.md) for evidence.
+
+```powershell
+.\sim\scripts\run_color_regression.ps1 -Full
+.\td_project\build_integrated.ps1
+.\sim\scripts\download_color_sram.ps1 -BuildDirectory build\integrated_20261009_125827_952_9f7a43
+```
+
+The preview observations and five-mode descriptions below are historical.
+
 ## 1280x720 capture-card preview variant
 
 This copy changes only the external HDMI raster to 1280x720 (1650x750 timing,

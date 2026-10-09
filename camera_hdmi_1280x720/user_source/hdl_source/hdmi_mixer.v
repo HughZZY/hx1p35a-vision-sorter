@@ -19,6 +19,11 @@ module hdmi_mixer #(
     input wire        I_output_last,
 
     input wire[3:0]   I_debug_status,
+    input wire[2:0]   I_mode,
+    input wire[1:0]   I_algorithm,
+    input wire        I_invert,
+    input wire        I_scharr,
+    input wire        I_edge_binary,
 
     output wire       O_video_rd_en,
     input wire[23:0]  I_video_rd_data,
@@ -39,8 +44,78 @@ module hdmi_mixer #(
     reg        S_window_de_2d;
     reg [23:0] S_video_data_1d;
     reg [23:0] S_video_data_2d;
+    reg [11:0] S_x_1d;
+    reg [11:0] S_x_2d;
+    reg [11:0] S_y_1d;
+    reg [11:0] S_y_2d;
+    reg [2:0]  S_mode_frame;
+    reg [1:0]  S_algorithm_frame;
+    reg        S_invert_frame;
+    reg        S_scharr_frame;
+    reg        S_edge_binary_frame;
     reg [11:0] S_x;
     reg [11:0] S_y;
+
+    wire [23:0] S_preview_rgb;
+    wire [11:0] S_red_count;
+    wire [11:0] S_green_count;
+    wire [11:0] S_blue_count;
+    wire        S_red_valid, S_green_valid, S_blue_valid;
+    wire [11:0] S_red_x_min, S_red_y_min, S_red_x_max, S_red_y_max;
+    wire [11:0] S_green_x_min, S_green_y_min, S_green_x_max, S_green_y_max;
+    wire [11:0] S_blue_x_min, S_blue_y_min, S_blue_x_max, S_blue_y_max;
+    wire [11:0] S_belt_y;
+    wire        S_belt_valid;
+    color_preview_stats #(.IMG_W(IMG_WIDTH),.IMG_H(IMG_HEIGHT)) u_color_preview_stats(
+        .I_clk         ( I_clk          ),
+        .I_rst_n       ( I_rst_n        ),
+        .I_frame_user  ( S_window_de_2d && (S_x_2d == 12'd0) && (S_y_2d == 12'd0) ),
+        .I_line_last   ( S_window_de_2d && (S_x_2d == IMG_WIDTH-1) ),
+        .I_de          ( S_window_de_2d ),
+        .I_x           ( S_x_2d         ),
+        .I_y           ( S_y_2d         ),
+        .I_rgb         ( S_video_data_2d),
+        .O_red_count   ( S_red_count    ),
+        .O_green_count ( S_green_count  ),
+        .O_blue_count  ( S_blue_count   ),
+        .O_red_valid   ( S_red_valid    ),
+        .O_green_valid ( S_green_valid  ),
+        .O_blue_valid  ( S_blue_valid   ),
+        .O_red_x_min   ( S_red_x_min    ), .O_red_y_min ( S_red_y_min ),
+        .O_red_x_max   ( S_red_x_max    ), .O_red_y_max ( S_red_y_max ),
+        .O_green_x_min ( S_green_x_min  ), .O_green_y_min ( S_green_y_min ),
+        .O_green_x_max ( S_green_x_max  ), .O_green_y_max ( S_green_y_max ),
+        .O_blue_x_min  ( S_blue_x_min   ), .O_blue_y_min ( S_blue_y_min ),
+        .O_blue_x_max  ( S_blue_x_max   ), .O_blue_y_max ( S_blue_y_max ),
+        .O_belt_y      ( S_belt_y       ),
+        .O_belt_valid  ( S_belt_valid   )
+    );
+    color_preview_osd #(.IMG_W(IMG_WIDTH),.IMG_H(IMG_HEIGHT)) u_color_preview_osd(
+        .I_rgb          ( S_video_data_2d     ),
+        .I_x            ( S_x_2d              ),
+        .I_y            ( S_y_2d              ),
+        .I_window_de    ( S_window_de_2d      ),
+        .I_mode         ( S_mode_frame        ),
+        .I_algorithm    ( S_algorithm_frame   ),
+        .I_invert       ( S_invert_frame      ),
+        .I_scharr       ( S_scharr_frame      ),
+        .I_edge_binary  ( S_edge_binary_frame ),
+        .I_red_count    ( S_red_count        ),
+        .I_green_count  ( S_green_count      ),
+        .I_blue_count   ( S_blue_count       ),
+        .I_red_valid    ( S_red_valid        ),
+        .I_green_valid  ( S_green_valid      ),
+        .I_blue_valid   ( S_blue_valid       ),
+        .I_red_x_min    ( S_red_x_min        ), .I_red_y_min ( S_red_y_min ),
+        .I_red_x_max    ( S_red_x_max        ), .I_red_y_max ( S_red_y_max ),
+        .I_green_x_min  ( S_green_x_min      ), .I_green_y_min ( S_green_y_min ),
+        .I_green_x_max  ( S_green_x_max      ), .I_green_y_max ( S_green_y_max ),
+        .I_blue_x_min   ( S_blue_x_min       ), .I_blue_y_min ( S_blue_y_min ),
+        .I_blue_x_max   ( S_blue_x_max       ), .I_blue_y_max ( S_blue_y_max ),
+        .I_belt_y       ( S_belt_y           ),
+        .I_belt_valid   ( S_belt_valid       ),
+        .O_rgb          ( S_preview_rgb       )
+    );
 
     assign O_video_rd_en = I_video_rd_req;
 
@@ -78,6 +153,15 @@ module hdmi_mixer #(
             O_hdmi_hsync     <= 1'b0;
             O_hdmi_de        <= 1'b0;
             O_hdmi_data      <= 24'd0;
+            S_x_1d           <= 12'd0;
+            S_x_2d           <= 12'd0;
+            S_y_1d           <= 12'd0;
+            S_y_2d           <= 12'd0;
+            S_mode_frame     <= 3'd0;
+            S_algorithm_frame <= 2'd0;
+            S_invert_frame   <= 1'b0;
+            S_scharr_frame   <= 1'b1;
+            S_edge_binary_frame <= 1'b1;
         end
         else begin
             S_video_vsync_1d <= I_video_vsync;
@@ -95,6 +179,17 @@ module hdmi_mixer #(
             O_hdmi_de        <= S_video_de_2d;
             S_video_data_1d  <= I_video_rd_data;
             S_video_data_2d  <= S_video_data_1d;
+            S_x_1d           <= S_x;
+            S_x_2d           <= S_x_1d;
+            S_y_1d           <= S_y;
+            S_y_2d           <= S_y_1d;
+            if(I_video_user) begin
+                S_mode_frame        <= I_mode;
+                S_algorithm_frame   <= I_algorithm;
+                S_invert_frame      <= I_invert;
+                S_scharr_frame      <= I_scharr;
+                S_edge_binary_frame <= I_edge_binary;
+            end
 
             if(DEBUG_MODE == 1) begin
                 if(S_video_de_2d) begin
@@ -150,7 +245,7 @@ module hdmi_mixer #(
                 end
             end
             else begin
-                O_hdmi_data <= S_window_de_2d ? S_video_data_2d : 24'd0;
+                O_hdmi_data <= S_preview_rgb;
             end
         end
     end
