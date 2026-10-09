@@ -54,7 +54,7 @@ module tb_vision_controls;
             if(n>=4000)check(buzzer,"buzzer silent for latter 800 ms");
             else if(buzzer)high_count=high_count+1;else low_count=low_count+1;
         end
-        check(low_count>=1995&&low_count<=2005&&high_count>=1995&&high_count<=2005,"2kHz carrier 50 percent duty during 200 ms envelope");
+        check(low_count>=1995&&low_count<=2005&&high_count>=1995&&high_count<=2005,"carrier 50 percent duty during 200 ms envelope");
         alarm_in=0;@(negedge clk);check(buzzer,"clearing alarm immediately silences buzzer");
         if(failures==0)$display("PASS vision_controls divider keys buzzer tests");
         else $display("FAIL vision_controls failures=%0d",failures);

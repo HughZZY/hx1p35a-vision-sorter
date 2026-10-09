@@ -1,23 +1,24 @@
 `timescale 1ns/1ps
 module tb_vision_snapshot_cdc;
- parameter integer SRC_HALF=7,DST_HALF=11,DST_PHASE=3;
+ parameter integer SRC_HALF=7,DST_HALF=11,DST_PHASE=3,WIDTH=36;
  reg src_clk=0,dst_clk=0,src_rst=0,dst_rst=0,request=0;
  reg [11:0] serial=0;
- reg [35:0] data=0;
- wire [35:0] snapshot;
- reg [35:0] previous=0;
+ reg [WIDTH-1:0] data=0;
+ wire [WIDTH-1:0] snapshot;
+ reg [WIDTH-1:0] previous=0;
  integer errors=0,deliveries=0,total_deliveries=0,before_count=0,i;
  integer source_cycle=0,first_source_cycle=0;
  reg [11:0] last_serial=0;
- reg [35:0] hold_value;
+ reg [WIDTH-1:0] hold_value;
  always #(SRC_HALF) src_clk=~src_clk;
  initial begin #(DST_PHASE); forever #(DST_HALF) dst_clk=~dst_clk; end
- vision_snapshot_cdc #(.WIDTH(36)) dut(
+ vision_snapshot_cdc #(.WIDTH(WIDTH)) dut(
   .I_src_clk(src_clk),.I_src_rst_n(src_rst),.I_data(data),
   .I_dst_clk(dst_clk),.I_dst_rst_n(dst_rst),.I_request(request),.O_data(snapshot));
- function [35:0] payload;
+ function [WIDTH-1:0] payload;
   input [11:0] value;
-  begin payload={value,~value,value^12'h59a};end
+  reg [7:0] extra;
+  begin extra=value[7:0]^8'ha6;payload={extra,value,~value,value^12'h59a};end
  endfunction
  // All three fields change continuously, including while a request is busy.
  always @(posedge src_clk or negedge src_rst) begin

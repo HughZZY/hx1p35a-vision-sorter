@@ -48,9 +48,14 @@ module design_top_wrapper (
     wire [2:0] S_mode_request,S_ae_state;
     wire [1:0] S_algorithm_request;
     wire S_invert_request,S_scharr_request,S_edge_binary_request;
-    wire S_vision_alarm,S_ae_fg_valid,S_ae_target_valid;
+    localparam integer HDMI_PIXEL_CLK_HZ = 52002000;
+    wire S_vision_alarm,S_ae_fg_valid,S_ae_target_valid,S_ae_roi_valid;
     wire S_cfg_error,S_ae_cfg_error,S_ae_fault;
     wire [35:0] S_ae_status;
+    wire [43:0] S_wb_camera,S_wb_display;
+    vision_snapshot_cdc #(.WIDTH(44)) u_wb_status(
+      .I_src_clk(S_csi_rx_clk),.I_src_rst_n(S_rst_n),.I_data(S_wb_camera),
+      .I_dst_clk(S_hdmi_pixel_clk),.I_dst_rst_n(S_hdmi_rst_n),.I_request(S_read_user),.O_data(S_wb_display));
     wire S_read_de,S_read_user,S_read_last,S_read_hsync,S_read_vsync;
     // video_out registers the read-enable and then its RGB output (two clocks).
     // Request remains the original VTC DE, while all data consumers use this token.
@@ -58,10 +63,10 @@ module design_top_wrapper (
     vision_delay #(.WIDTH(5),.CYCLES(2)) u_ddr_read_token(
       S_hdmi_pixel_clk,S_hdmi_rst_n,{S_hdmi_de,S_hdmi_user,S_hdmi_last,S_hdmi_hsync,S_hdmi_vsync},
       {S_read_de,S_read_user,S_read_last,S_read_hsync,S_read_vsync});
-    vision_mode_ctrl u_mode_ctrl(.I_clk(S_hdmi_pixel_clk),.I_rst_n(S_hdmi_rst_n),.I_key(I_button),
+    vision_mode_ctrl #(.CLK_HZ(HDMI_PIXEL_CLK_HZ)) u_mode_ctrl(.I_clk(S_hdmi_pixel_clk),.I_rst_n(S_hdmi_rst_n),.I_key(I_button),
       .O_mode(S_mode_request),.O_threshold_algorithm(S_algorithm_request),
       .O_invert(S_invert_request),.O_scharr(S_scharr_request),.O_edge_binary(S_edge_binary_request));
-    vision_buzzer u_buzzer(.I_clk(S_hdmi_pixel_clk),.I_rst_n(S_hdmi_rst_n),.I_alarm(S_vision_alarm),.O_buzzer(O_buzzer));
+    vision_buzzer #(.CLK_HZ(HDMI_PIXEL_CLK_HZ)) u_buzzer(.I_clk(S_hdmi_pixel_clk),.I_rst_n(S_hdmi_rst_n),.I_alarm(S_vision_alarm),.O_buzzer(O_buzzer));
     vision_snapshot_cdc u_ae_status(.I_src_clk(S_24m_clk),.I_src_rst_n(S_rst_n),
       .I_data({(S_ae_fault|S_cfg_error),S_ae_state,S_ae,S_ag}),
       .I_dst_clk(S_hdmi_pixel_clk),.I_dst_rst_n(S_hdmi_rst_n),.I_request(S_read_user),.O_data(S_ae_status));
@@ -483,7 +488,7 @@ module design_top_wrapper (
     vision_auto_exposure_top #(.CTRL_CLK_HZ(24100000)) u_auto_exposure(
       .I_video_clk(S_hdmi_pixel_clk),.I_video_rst_n(S_hdmi_rst_n),
       .I_rgb(S_video_rd_data),.I_pixel_valid(S_read_de),.I_frame_start(S_read_user),
-      .I_roi_valid(1'b1),.I_fg_valid(S_ae_fg_valid),.I_target_valid(S_ae_target_valid),
+      .I_roi_valid(S_ae_roi_valid),.I_fg_valid(S_ae_fg_valid),.I_target_valid(S_ae_target_valid),
       .I_ctrl_clk(S_24m_clk),.I_ctrl_rst_n(S_rst_n),.I_capture_sof(capture_sync[2]^capture_sync[1]),
       .I_cam_cfg_done(S_cam_cfg_done),.I_ae_cfg_done(S_ae_cfg_done),.I_ae_cfg_error(S_ae_cfg_error),
       .O_ae_req(S_ae_req),.O_ae(S_ae),.O_ag(S_ag),.O_ae_state(S_ae_state),.O_fault(S_ae_fault));
@@ -640,6 +645,7 @@ u_image_correction (
 
 //ISP算法顶层模块
 isp_top u_isp_top (
+.O_wb(S_wb_camera),
 .axi4s_video_aclk(S_csi_rx_clk),
 .I_rst_n         (S_rst_n),
 .I_tlast         (S_raw_tlast	),
@@ -714,7 +720,8 @@ isp_top u_isp_top (
     // The vision chain runs after DDR readback in the HDMI pixel clock domain.
     // This keeps the camera/CSI and DDR write domains unchanged.
     vision_hdmi_adapter #(
-        .IMG_W(1024), .IMG_H(600), .COORD_W(11), .H_TOTAL(1344)
+        .IMG_W(1024), .IMG_H(600), .COORD_W(11), .H_TOTAL(1344),
+        .PIXEL_CLK_HZ(HDMI_PIXEL_CLK_HZ), .COLOR_ONLY(0)
     ) u_vision_hdmi_adapter (
         .I_clk          ( S_hdmi_pixel_clk ),
         .I_rst_n        ( S_hdmi_rst_n ),
@@ -727,8 +734,9 @@ isp_top u_isp_top (
         .I_rgb          ( S_video_rd_data ),
         .I_mode(S_mode_request),.I_algorithm(S_algorithm_request),
         .I_invert(S_invert_request),.I_scharr(S_scharr_request),.I_edge_binary(S_edge_binary_request),
+        .I_wb(S_wb_display),
         .I_ae_state(S_ae_status[34:32]),.I_exposure(S_ae_status[31:16]),.I_gain(S_ae_status[15:0]),.I_ae_fault(S_ae_status[35]),
-        .O_alarm(S_vision_alarm),.O_ae_fg_valid(S_ae_fg_valid),.O_ae_target_valid(S_ae_target_valid),
+        .O_alarm(S_vision_alarm),.O_ae_fg_valid(S_ae_fg_valid),.O_ae_target_valid(S_ae_target_valid),.O_ae_roi_valid(S_ae_roi_valid),
         .O_rd_req       ( ),
         .O_de           ( S_vision_de ),
         .O_frame_start  ( S_vision_fs ),

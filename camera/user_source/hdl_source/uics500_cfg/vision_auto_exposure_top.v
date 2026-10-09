@@ -3,7 +3,7 @@
 module vision_auto_exposure_top #(
     parameter integer CTRL_CLK_HZ=24000000,
     parameter integer UPDATE_INTERVAL_CYCLES=CTRL_CLK_HZ/10,
-    parameter integer SAMPLE_LOG2=4
+    parameter integer SAMPLE_LOG2=4, RECOVERY_ENABLE=1, COARSE_FOREGROUND=1
 )(
     input wire I_video_clk, input wire I_video_rst_n,
     input wire [23:0] I_rgb, input wire I_pixel_valid, input wire I_frame_start,
@@ -17,6 +17,7 @@ module vision_auto_exposure_top #(
     // Only the percentile interval is consumed, so two exact cumulative
     // counts replace a full histogram: P90<160 iff 10*below160>=9*foreground;
     // P90>192 iff 10*through192<9*foreground. This preserves both boundaries.
+    reg [15:0] roi_dark,roi_bright,roi_sat;
     reg [15:0] roi_count, fg_count, sat_count, below160_count, through192_count;
     reg [SAMPLE_LOG2-1:0] sample_phase;
     reg stats_toggle;
@@ -26,11 +27,15 @@ module vision_auto_exposure_top #(
     wire [7:0] max_rg=I_rgb[23:16]>I_rgb[15:8] ? I_rgb[23:16]:I_rgb[15:8];
     wire [7:0] max_rgb=max_rg>I_rgb[7:0] ? max_rg:I_rgb[7:0];
     wire enough=(roi_count!=0) && (fg_count!=0) && (fg_count*200 >= roi_count);
+    wire recovery=RECOVERY_ENABLE && ((!I_target_valid && !COARSE_FOREGROUND) || !enough);
+    wire recovery_dark=(roi_count!=0) && (roi_dark*2>=roi_count);
+    wire recovery_bright=(roi_count!=0) && ((roi_bright*4>=roi_count) || roi_sat*100>roi_count);
     wire excessive_sat=(sat_count*100 > fg_count);
     wire [1:0] frame_direction=(through192_count*10 < fg_count*9) ? 2'd2 :
                                (below160_count*10 >= fg_count*9) ? 2'd1 : 2'd0;
     always @(posedge I_video_clk or negedge I_video_rst_n) begin
         if(!I_video_rst_n) begin
+            roi_dark<=0;roi_bright<=0;roi_sat<=0;
             roi_count<=0; fg_count<=0; sat_count<=0;
             below160_count<=0; through192_count<=0; sample_phase<=0;
             stats_toggle<=0; stats_payload<=0; ack_sync<=0;
@@ -39,11 +44,16 @@ module vision_auto_exposure_top #(
             if(I_frame_start) begin
                 // Hold the completed frame's payload until destination ACK.
                 if(stats_toggle==ack_sync[1]) begin
-                    stats_payload<={I_target_valid,enough,excessive_sat,frame_direction};
+                    if(recovery) stats_payload<={1'b1,(roi_count!=0),(roi_sat*100>roi_count),
+                      (recovery_bright ? 2'd2 : recovery_dark ? 2'd1 : 2'd0)};
+                    else stats_payload<={(I_target_valid||COARSE_FOREGROUND),enough,excessive_sat,frame_direction};
                     stats_toggle<=~stats_toggle;
                 end
                 // SOF accompanies the first active pixel in this pipeline.
                 // Start the new counters with this pixel after snapshotting the old.
+                roi_dark<=(I_pixel_valid && I_roi_valid && max_rgb<80) ? 16'd1:16'd0;
+                roi_bright<=(I_pixel_valid && I_roi_valid && max_rgb>224) ? 16'd1:16'd0;
+                roi_sat<=(I_pixel_valid && I_roi_valid && max_rgb>=248) ? 16'd1:16'd0;
                 roi_count<=(I_pixel_valid && I_roi_valid) ? 16'd1:16'd0;
                 fg_count<=(I_pixel_valid && I_roi_valid && I_fg_valid) ? 16'd1:16'd0;
                 sat_count<=(I_pixel_valid && I_roi_valid && I_fg_valid && max_rgb>=248) ? 16'd1:16'd0;
@@ -53,6 +63,9 @@ module vision_auto_exposure_top #(
             end else if(I_pixel_valid) begin
                 sample_phase<=sample_phase+1'b1;
                 if(sample_phase==0 && I_roi_valid) begin
+                    if(max_rgb<80 && roi_dark!=16'hffff) roi_dark<=roi_dark+1'b1;
+                    if(max_rgb>224 && roi_bright!=16'hffff) roi_bright<=roi_bright+1'b1;
+                    if(max_rgb>=248 && roi_sat!=16'hffff) roi_sat<=roi_sat+1'b1;
                     if(roi_count!=16'hffff) roi_count<=roi_count+1'b1;
                     if(I_fg_valid) begin
                         if(fg_count!=16'hffff) fg_count<=fg_count+1'b1;

@@ -30,6 +30,7 @@ set_clock_groups -asynchronous \
 # Only asynchronous synchronizer FIRST stages are exempt. Stage-to-stage
 # timing and the held multi-bit snapshot buses remain timed.
 set_false_path -to [get_regs {u_mode_ctrl/sync1[0] u_mode_ctrl/sync1[1] u_mode_ctrl/sync1[2] u_mode_ctrl/sync1[3] u_auto_exposure/stats_sync[0] u_auto_exposure/ack_sync[0] u_ae_status/req_sync[0] u_ae_status/ack_sync[0] capture_sync[0]}]
+set_false_path -to [get_regs {u_wb_status/req_sync[0] u_wb_status/ack_sync[0]}]
 
 # Bundled-data handshakes: the source holds each payload while its toggle
 # crosses two synchronizer flops. The destination consumes it on the next

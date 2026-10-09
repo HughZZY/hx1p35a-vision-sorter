@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 module tb_vision_integration;
  parameter W=256,H=128,HT=320,VT=256,NF=9;
- localparam L=6*HT+14,N=HT*VT*NF;
+ localparam L=6*HT+17,N=HT*VT*NF;
  reg clk=0,rst=0,de=0,fs=0,last=0,hs=0,vs=0;
  reg [23:0] rgb=0;reg [2:0] mode=0;reg [1:0] alg=2;
  reg inv=0,scharr=1,contour=1;
@@ -20,8 +20,10 @@ module tb_vision_integration;
   .I_clk(clk),.I_rst_n(rst),.I_de(de),.I_frame_start(fs),.I_line_end(last),.I_frame_end(last),
   .I_hsync(hs),.I_vsync(vs),.I_rgb(rgb),.I_mode(mode),.I_algorithm(alg),.I_invert(inv),.I_scharr(scharr),.I_edge_binary(contour),
   .I_ae_state(3'd2),.I_exposure(16'd2244),.I_gain(16'd80),.I_ae_fault(1'b0),
+  .I_wb({24'd0,10'd256,10'd256}),
   .O_rd_req(rd),.O_de(ode),.O_frame_start(ofs),.O_line_end(olast),.O_frame_end(ofe),
-  .O_hsync(ohs),.O_vsync(ovs),.O_rgb(pix),.O_area(),.O_count(),.O_track_present(),.O_alarm(),.O_ae_fg_valid(),.O_ae_target_valid());
+  .O_hsync(ohs),.O_vsync(ovs),.O_rgb(pix),.O_area(),.O_count(),.O_red_count(),.O_green_count(),.O_blue_count(),
+  .O_track_present(),.O_alarm(),.O_ae_fg_valid(),.O_ae_target_valid(),.O_ae_roi_valid());
  initial begin
   repeat(4) @(negedge clk);
   for(i=0;i<N+L+2;i=i+1) begin
@@ -45,11 +47,12 @@ module tb_vision_integration;
     end
     original=source(rx,ry);gray=(77*original[23:16]+150*original[15:8]+29*original[7:0])>>8;
     expected=original;
+    if(frame_mode(rf)==1) expected={dut.u_pipeline.lift(original[23:16],dut.u_pipeline.gain),dut.u_pipeline.lift(original[15:8],dut.u_pipeline.gain),dut.u_pipeline.lift(original[7:0],dut.u_pipeline.gain)};
     if(frame_mode(rf)==2) expected={8'(gray),8'(gray),8'(gray)};
     if(frame_mode(rf)==3) expected={24{(gray>96)^(rf==4)}};
     // No coloured foreground. Exclude actual OSD regions and Color guide lines.
-    if(!(rx>=8&&rx<776&&rx<W-8&&ry>=8&&ry<40)&&
-       !(rx>=16&&rx<144&&ry>=H-50&&ry<H-18)&&
+    if(!(rx>=8&&rx<1008&&rx<W-8&&ry>=8&&ry<72)&&
+       !(rx>=12&&rx<188&&ry>=H-54&&ry<H-14)&&
        !(frame_mode(rf)==1&&((rx==(W*4)/5)||(ry==H/2)))) begin
      if(frame_mode(rf)!=4) begin
       background_count=background_count+1;

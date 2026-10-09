@@ -7,7 +7,7 @@ module tb_vision_auto_exposure;
     reg valid=0, fs=0, fg=0, target=0, sof=0, cfg=0, done=0, err=0;
     wire req; wire [15:0] ae,ag; wire [2:0] status; wire fault;
     integer requests=0, n;
-    vision_auto_exposure_top #(.UPDATE_INTERVAL_CYCLES(50),.SAMPLE_LOG2(1)) dut(
+    vision_auto_exposure_top #(.RECOVERY_ENABLE(0),.UPDATE_INTERVAL_CYCLES(50),.SAMPLE_LOG2(1)) dut(
         .I_video_clk(vc),.I_video_rst_n(rst),.I_rgb(rgb),.I_pixel_valid(valid),.I_frame_start(fs),
         .I_roi_valid(1'b1),.I_fg_valid(fg),.I_target_valid(target),
         .I_ctrl_clk(cc),.I_ctrl_rst_n(rst),.I_capture_sof(sof),.I_cam_cfg_done(cfg),

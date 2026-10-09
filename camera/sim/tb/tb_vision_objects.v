@@ -17,7 +17,7 @@ module tb_vision_objects;
     integer got_red,got_green,got_blue,red0,red1,cycles;
     reg [7:0] saved_id;
     reg [31:0] saved_count;
-    vision_objects #(.IMG_W(W),.IMG_H(H),.COORD_W(C),.MIN_AREA(8),.LINE_X(80),.MATCH_DIST(100)) dut(
+    vision_objects #(.IMG_W(W),.IMG_H(H),.COORD_W(C),.MIN_WIDTH(1),.MIN_HEIGHT(1),.MIN_RUN(1),.MIN_AREA(8),.LINE_X(80),.MATCH_DIST(100)) dut(
         .I_clk(clk),.I_rst_n(rst),.I_de(de),.I_frame_start(fs),.I_frame_end(fe),.I_x(x),.I_y(y),.I_rgb(rgb),
         .O_valid(valid),.O_x_min(x0),.O_y_min(y0),.O_x_max(x1),.O_y_max(y1),.O_cx(cx),.O_cy(cy),
         .O_color(colour),.O_shape(shape),.O_id(id),.O_angle(angle),.O_alarm(alarm),.O_alarm_any(any_alarm),
@@ -113,6 +113,7 @@ module tb_vision_objects;
                     if(dy>=-4500000&&dy<=4500000&&abs_int(dx)*90<=(dy+4500000)*50)pixel=24'hff0000;
                 end
                 26:begin dx=px-80;dy=py-60;if(dx*dx*4+dy*dy*25<=22500)pixel=24'hff0000;end
+                32:begin dx=px-(50+shift);dy=py-60;if(dx*dx+dy*dy*9<=900)pixel=24'hff0000;end
                 27:if(py>=20&&py<=80&&abs_int(px-80)*60<=300+25*(py-20))pixel=24'hff0000;
                 28:begin
                     dx=px-80;dy=py-60;
@@ -215,7 +216,10 @@ module tb_vision_objects;
         mode=99;send_frame(1);check(valid[0]&&alarm[1]&&any_alarm,"track and alarm retained on first missing frame");
         send_frame(1);check(valid[0]&&alarm[1]&&any_alarm,"track and alarm retained on second missing frame");
         send_frame(1);check(valid==0&&alarm==0&&!any_alarm,"track and alarm cleared on third missing frame");
-        reset;mode=8;send_frame(1);check(!analysis&&overflow&&target_overflow&&valid==0,"fifth target invalidates full result");
+        reset;mode=8;settle;check(analysis&&!overflow&&target_overflow&&pop(valid)==4&&count==0,"fifth target retains four complete tracks with count frozen");
+        saved_count=count;mode=13;send_frame(1);check(!analysis&&overflow&&pop(valid)==4&&count==saved_count,"first label overflow holds prior complete snapshot");
+        send_frame(1);check(pop(valid)==4,"second invalid frame holds snapshot");
+        send_frame(1);check(valid==0&&count==saved_count,"third invalid frame hides stale snapshot without count");
         reset;mode=12;send_frame(1);check(!analysis&&overflow&&valid==0,"4096 run capacity overflow invalidates result");
         reset;mode=13;send_frame(1);check(!analysis&&overflow&&valid==0,"255-label capacity overflow invalidates result");
         reset;mode=14;send_frame(1);check(!analysis&&overflow&&valid==0,"128 runs-per-line overflow invalidates result");
@@ -277,7 +281,9 @@ module tb_vision_objects;
         reset;mode=31;settle;check(alarm[2:0]==1&&alarm[5:3]==1,"12x15 diagonal Euclidean distance below 20 is close");
         reset;mode=7;send_frame(0);send_frame(0);
         check(deadline&&!analysis&&valid==0,"analysis deadline publishes no partial frame");
-        reset;mode=99;send_frame(1);check(analysis&&valid==0&&!overflow,"empty frame is valid, with no detections");
+        reset;mode=32;shift=0;settle;check(valid[0]&&shape[1:0]==0,"unknown ellipse track established");
+        shift=40;settle;check(valid[0]&&shape[1:0]==0&&count==0,"unknown shape crossing does not count");
+        reset;shift=0;mode=99;send_frame(1);check(analysis&&valid==0&&!overflow,"empty frame is valid, with no detections");
         if(failures==0) $display("PASS vision_objects all tests");
         else $display("FAIL vision_objects failures=%0d",failures);
         $finish;

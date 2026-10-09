@@ -4,7 +4,7 @@ $simDir=Split-Path -Parent $PSScriptRoot
 Push-Location $simDir
 try {
     if(-not (Test-Path -LiteralPath 'objects_work')) { & (Join-Path $ModelSimBin 'vlib.exe') objects_work }
-    & (Join-Path $ModelSimBin 'vlog.exe') -work objects_work '../user_source/hdl_source/vision/vision_objects.v' 'tb/tb_vision_objects.v' 'tb/tb_vision_objects_fullframe.v'
+    & (Join-Path $ModelSimBin 'vlog.exe') -work objects_work '../user_source/hdl_source/vision/vision_color_classifier.v' '../user_source/hdl_source/vision/vision_objects.v' 'tb/tb_vision_objects.v' 'tb/tb_vision_objects_fullframe.v'
     if($LASTEXITCODE -ne 0) { throw 'vision_objects compilation failed' }
     foreach($testName in @('tb_vision_objects','tb_vision_objects_fullframe')) {
         $testLog=$testName+'.log'
