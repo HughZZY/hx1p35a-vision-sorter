@@ -1,0 +1,12 @@
+# Generated implementation outputs and large media are kept locally.
+build/
+*.mkv
+*.mp4
+*.avi
+*.db
+*.log
+*.logw
+*.wlf
+*.vstf
+sim/**/work*/
+sim/**/transcript

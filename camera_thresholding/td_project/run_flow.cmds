@@ -1,0 +1,4 @@
+open_project "D:/FPGA/Project/camera/td_project/camera.al" -update
+launch_runs phy_1 -step bitgen -jobs 1
+wait_run phy_1
+exit

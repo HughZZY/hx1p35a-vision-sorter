@@ -1,0 +1,12 @@
+open_project D:/FPGA/Project/camera/td_project/camera.al -single_run
+set prj_name camera
+set run_type syn
+set top_model_name design_top_wrapper
+set device_name ph1_35p
+set package_name MDG324
+set speed -3
+load_run_param -run syn_1
+read_adc D:/FPGA/Project/camera/user_source/constraints_source/pin.adc
+read_sdc D:/FPGA/Project/camera/td_project/camera.sdc
+elaborate -top design_top_wrapper
+exit

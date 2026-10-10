@@ -25,6 +25,35 @@ module vision_belt_lines #(
  wire coherent=confirm==0 || (abs_i(top_origin-pending_top)<=8 && abs_i(fit_origin-pending_bottom)<=8 &&
    abs_i(top_slope-pending_ts)<=256 && abs_i(fit_slope-pending_bs)<=256);
  integer i,dy,diff,point,score,step_delta,next_hits;
+ // Share the state-6/state-7 product without changing either state's timing.
+ wire [2:0] slope_index=state==6 ? a:j;
+ wire signed [23:0] slope_index_product=slope_step*$signed({1'b0,slope_index});
+ wire signed [23:0] prediction_sum=base_q8+slope_index_product;
+ wire signed [COORD_W:0] pair_dy=side ?
+   $signed({1'b0,bottom_y[b]})-$signed({1'b0,bottom_y[a]}) :
+   $signed({1'b0,top_y[b]})-$signed({1'b0,top_y[a]});
+ wire signed [31:0] shared_step_third,shared_fit_slope,shared_fit_offset;
+ generate if(STEP==192 && FIRST==128 && COORD_W<=16) begin : shared_division
+   // For this raster: trunc(s*16/192)=trunc(trunc(2*s/3)/8).
+   // All intermediate products in the original 32-bit expressions fit.
+   wire signed [24:0] dy_extended=pair_dy;
+   wire signed [24:0] slope_extended=best_slope;
+   wire signed [24:0] dividend=state==1 ? (dy_extended<<<8):(slope_extended<<<1);
+   // Exact /3 for |dividend|<=2^24: ceil(2^25/3)=11184811.
+   // Maximum approximation error is 1/6, below the remaining 1/3 gap.
+   wire [24:0] magnitude=dividend[24] ? -dividend:dividend;
+   (* dsp_style="yes" *) wire [48:0] reciprocal_product;
+   assign reciprocal_product=magnitude*24'd11184811;
+   wire signed [24:0] quotient_magnitude={1'b0,reciprocal_product[48:25]};
+   wire signed [24:0] quotient=dividend[24] ? -quotient_magnitude:quotient_magnitude;
+   assign shared_step_third=quotient;
+   assign shared_fit_slope=quotient/25'sd8;
+   assign shared_fit_offset=quotient;
+ end else begin : generic_division
+   assign shared_step_third=(pair_dy*256)/3;
+   assign shared_fit_slope=(best_slope*16)/STEP;
+   assign shared_fit_offset=(best_slope*FIRST)/STEP;
+ end endgenerate
  reg signed [23:0] pred;
  reg signed [31:0] fit_origin,fit_slope;
  reg pair_good;
@@ -88,18 +117,18 @@ module vision_belt_lines #(
      case(b-a)
       1:step_delta=dy*256;
       2:step_delta=dy*128;
-      3:step_delta=(dy*256)/3;
+      3:step_delta=shared_step_third;
       default:step_delta=dy*64;
      endcase
      slope_step<=step_delta;
      state<=6;
     end
     6:begin
-     base_q8<=(side ? bottom_y[a]:top_y[a])*256-slope_step*$signed({1'b0,a});
+     base_q8<=(side ? bottom_y[a]:top_y[a])*256-slope_index_product;
      j<=0;hits<=0;state<=7;
     end
     7:begin
-     pred<=(base_q8+slope_step*$signed({1'b0,j}))>>>8;
+     pred<=prediction_sum>>>8;
      state<=2;
     end
     2:begin
@@ -117,8 +146,8 @@ module vision_belt_lines #(
      else state<=4;
     end
     4:begin
-     fit_slope<=(best_slope*16)/STEP;
-     fit_origin<=(best_base-((best_slope*FIRST)/STEP))>>>8;
+     fit_slope<=shared_fit_slope;
+     fit_origin<=(best_base-shared_fit_offset)>>>8;
      state<=5;
     end
     5:begin

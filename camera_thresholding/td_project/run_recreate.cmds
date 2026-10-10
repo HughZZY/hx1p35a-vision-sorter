@@ -1,0 +1,6 @@
+open_project D:/FPGA/Project/camera/td_project/camera.al -update
+delete_runs syn_1
+delete_runs phy_1
+create_run syn_1 -constrset constraint_1
+create_run phy_1 -syn_run syn_1 -constrset constraint_1
+exit

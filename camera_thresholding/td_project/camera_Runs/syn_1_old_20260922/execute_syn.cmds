@@ -1,0 +1,11 @@
+set start_step read_design
+set end_step read_design
+set prj_name camera
+set run_type syn
+set top_model_name design_top_wrapper
+set device_name ph1_35p
+set package_name MDG324
+set speed -3
+set alRun manual
+source D:/FPGA/Anlogic/TD6.2.1/doc/scripts/DefaultFlow.tcl
+exit

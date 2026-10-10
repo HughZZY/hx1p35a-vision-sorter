@@ -1,0 +1,27 @@
+# TD command template. build_integrated.ps1 resolves these directory tokens
+# from its own location and emits run_build.cmds in the isolated snapshot.
+# The generated script runs with td_project as its working directory because
+# TD normalizes source/IP entries back to paths relative to the .al project.
+import_device ph1_35p.db -package PH1P35MDG324 -speed 3
+open_project {D:/FPGA/Project/camera_thresholding/build_thresholding_check/integrated_20261009_162355_413_b926f1/td_project/camera.al} -single_run
+load_run_param -run syn_1
+elaborate -top design_top_wrapper
+read_adc {D:/FPGA/Project/camera_thresholding/build_thresholding_check/integrated_20261009_162355_413_b926f1/user_source/constraints_source/pin.adc}
+read_sdc {D:/FPGA/Project/camera_thresholding/build_thresholding_check/integrated_20261009_162355_413_b926f1/td_project/camera.sdc}
+read_ip_adc -ip ddr2 -file {D:/FPGA/Project/camera_thresholding/build_thresholding_check/integrated_20261009_162355_413_b926f1/user_source/hdl_source/ph1p35_ddr/ddr2/src/adc/ddr2.adc}
+optimize_rtl
+optimize_gate
+export_db {D:/FPGA/Project/camera_thresholding/build_thresholding_check/integrated_20261009_162355_413_b926f1/gate.db}
+report_area -file {D:/FPGA/Project/camera_thresholding/build_thresholding_check/integrated_20261009_162355_413_b926f1/gate_area.rpt} -verbose
+report_timing_summary -file {D:/FPGA/Project/camera_thresholding/build_thresholding_check/integrated_20261009_162355_413_b926f1/gate_timing.rpt}
+report_design_cell_num -hier -top 30
+place
+route
+update_timing -mode final
+export_db {D:/FPGA/Project/camera_thresholding/build_thresholding_check/integrated_20261009_162355_413_b926f1/routed.db}
+report_timing_summary -file {D:/FPGA/Project/camera_thresholding/build_thresholding_check/integrated_20261009_162355_413_b926f1/final_timing.rpt}
+bitgen -bit {D:/FPGA/Project/camera_thresholding/build_thresholding_check/integrated_20261009_162355_413_b926f1/camera_integrated.bit} -gen_mask
+set visionStatus [open {D:/FPGA/Project/camera_thresholding/build_thresholding_check/integrated_20261009_162355_413_b926f1/build.ok} w]
+puts $visionStatus {Synthesis, place, route, final timing report and bitgen completed.}
+close $visionStatus
+exit

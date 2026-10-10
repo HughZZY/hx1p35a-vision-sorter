@@ -1,0 +1,160 @@
+// Sparse five-column edge capture, followed by sequential 3-of-5 consensus.
+// Two boundaries are fitted independently in blanking; only a complete pair
+// is published. y(x) = origin + ((signed slope_q12 * x) >>> 12).
+module vision_belt_lines #(
+ parameter integer IMG_W=1024,IMG_H=600,COORD_W=11,
+ parameter integer GRAD_MIN=8,FIT_TOL=6,CONFIRM_FRAMES=4,HOLD_FRAMES=12
+)(input wire I_clk,I_rst_n,I_de,I_frame_start,I_frame_end,
+ input wire [COORD_W-1:0] I_x,I_y,input wire [7:0] I_gray,
+ input wire [1:0] I_color,
+ output reg signed [15:0] O_top_origin,O_bottom_origin,
+ output reg signed [15:0] O_top_slope,O_bottom_slope,
+ output reg O_valid,O_locked);
+ localparam integer STEP=(IMG_W*3)/16, FIRST=IMG_W/8;
+ reg [7:0] history1[0:4],history2[0:4],history3[0:4];
+ reg [7:0] prev[0:4],top_score[0:4],bottom_score[0:4];
+ reg [1:0] prev_color[0:4];
+ reg [COORD_W-1:0] top_y[0:4],bottom_y[0:4];
+ reg [2:0] state,a,b,j,hits,best_hits;
+ reg [7:0] confirm,miss;
+ reg side;
+ reg signed [23:0] slope_step,base_q8,best_slope,best_base;
+ reg signed [15:0] top_origin,top_slope;
+ reg top_good;
+ reg signed [15:0] pending_top,pending_bottom,pending_ts,pending_bs;
+ wire coherent=confirm==0 || (abs_i(top_origin-pending_top)<=8 && abs_i(fit_origin-pending_bottom)<=8 &&
+   abs_i(top_slope-pending_ts)<=256 && abs_i(fit_slope-pending_bs)<=256);
+ integer i,dy,diff,point,score,step_delta,next_hits;
+ reg signed [23:0] pred;
+ reg signed [31:0] fit_origin,fit_slope;
+ reg pair_good;
+ function integer abs_i;
+ input integer v; begin abs_i=v<0 ? -v:v; end endfunction
+ // Symmetric deadband avoids one-pixel flicker and negative rounding drift.
+ // Limit each accepted update so reacquisition cannot jump across the image.
+ function signed [15:0] smooth;
+ input signed [15:0] old_value,new_value;
+ input integer deadband,max_step;
+ integer delta,step;
+ begin
+  delta=$signed(new_value)-$signed(old_value);
+  step=(abs_i(delta)+2)/4;
+  if(step>max_step) step=max_step;
+  if(abs_i(delta)<=deadband) smooth=old_value;
+  else smooth=delta<0 ? old_value-step : old_value+step;
+ end endfunction
+ always @* begin
+  point=side ? bottom_y[j]:top_y[j];
+  score=side ? bottom_score[j]:top_score[j];
+  next_hits=hits+((score>=GRAD_MIN && abs_i(point-pred)<=FIT_TOL)?1:0);
+  pair_good=top_good && best_hits>=3 && fit_origin>top_origin+IMG_H/6 &&
+    fit_origin<IMG_H && top_origin>=0 &&
+    top_origin+(top_slope*IMG_W)/4096>=0 &&
+    fit_origin+(fit_slope*IMG_W)/4096<IMG_H &&
+    abs_i(fit_slope-top_slope)<=512;
+ end
+ always @(posedge I_clk or negedge I_rst_n) begin
+  if(!I_rst_n) begin
+   fit_slope<=0;fit_origin<=0;pred<=0;
+   state<=0;a<=0;b<=1;j<=0;hits<=0;best_hits<=0;side<=0;
+   slope_step<=0;base_q8<=0;best_slope<=0;best_base<=0;
+   pending_top<=0;pending_bottom<=0;pending_ts<=0;pending_bs<=0;
+   top_origin<=0;top_slope<=0;top_good<=0;confirm<=0;miss<=0;
+   O_top_origin<=0;O_bottom_origin<=0;O_top_slope<=0;O_bottom_slope<=0;
+   O_valid<=0;O_locked<=0;
+   for(i=0;i<5;i=i+1) begin history1[i]<=0;history2[i]<=0;history3[i]<=0;prev[i]<=0;prev_color[i]<=0;top_score[i]<=0;bottom_score[i]<=0;top_y[i]<=0;bottom_y[i]<=0;end
+  end else begin
+   if(I_frame_start) begin
+    for(i=0;i<5;i=i+1) begin top_score[i]<=0;bottom_score[i]<=0;end
+   end
+   if(I_de) for(i=0;i<5;i=i+1) if(I_x==FIRST+i*STEP) begin
+    prev[i]<=I_gray;history1[i]<=prev[i];history2[i]<=history1[i];history3[i]<=history2[i];prev_color[i]<=I_color;
+    // Dark belt: upper edge falls into the belt, lower edge rises out of it.
+    // Four-row gradient survives optical blur and does not discard tinted rails.
+    diff=$signed({1'b0,history3[i]})-$signed({1'b0,I_gray});
+    if(I_y>IMG_H/12 && I_y<IMG_H/2-8 && diff>0 && diff>$signed({1'b0,top_score[i]})) begin
+     top_score[i]<=diff;top_y[i]<=I_y;
+    end
+    diff=$signed({1'b0,I_gray})-$signed({1'b0,history3[i]});
+    if(I_y>IMG_H/2+8 && I_y<IMG_H-IMG_H/12 && diff>0 && diff>$signed({1'b0,bottom_score[i]})) begin
+     bottom_score[i]<=diff;bottom_y[i]<=I_y;
+    end
+   end
+   case(state)
+    0:if(I_frame_end) begin state<=1;side<=0;a<=0;b<=1;best_hits<=0;best_slope<=0;end
+    1:begin
+     dy=side ? $signed({1'b0,bottom_y[b]})-$signed({1'b0,bottom_y[a]}) :
+               $signed({1'b0,top_y[b]})-$signed({1'b0,top_y[a]});
+     case(b-a)
+      1:step_delta=dy*256;
+      2:step_delta=dy*128;
+      3:step_delta=(dy*256)/3;
+      default:step_delta=dy*64;
+     endcase
+     slope_step<=step_delta;
+     state<=6;
+    end
+    6:begin
+     base_q8<=(side ? bottom_y[a]:top_y[a])*256-slope_step*$signed({1'b0,a});
+     j<=0;hits<=0;state<=7;
+    end
+    7:begin
+     pred<=(base_q8+slope_step*$signed({1'b0,j}))>>>8;
+     state<=2;
+    end
+    2:begin
+     hits<=next_hits;
+     if(j==4) begin
+      if(next_hits>best_hits || (next_hits==best_hits && abs_i(slope_step)<abs_i(best_slope))) begin
+       best_hits<=next_hits;best_slope<=slope_step;best_base<=base_q8;
+      end
+      state<=3;
+     end else begin j<=j+1'b1;state<=7;end
+    end
+    3:begin
+     if(b<4) begin b<=b+1'b1;state<=1;end
+     else if(a<3) begin a<=a+1'b1;b<=a+2;state<=1;end
+     else state<=4;
+    end
+    4:begin
+     fit_slope<=(best_slope*16)/STEP;
+     fit_origin<=(best_base-((best_slope*FIRST)/STEP))>>>8;
+     state<=5;
+    end
+    5:begin
+     if(!side) begin
+      top_origin<=fit_origin;top_slope<=fit_slope;
+      top_good<=best_hits>=3 && abs_i(fit_slope)<=1024;
+      side<=1;a<=0;b<=1;best_hits<=0;best_slope<=0;state<=1;
+     end else begin
+      state<=0;
+      if(pair_good && abs_i(fit_slope)<=1024) begin
+       if(coherent) miss<=0;
+       else if(miss<HOLD_FRAMES) miss<=miss+1'b1;
+       else O_valid<=0;
+       pending_top<=top_origin;pending_bottom<=fit_origin;pending_ts<=top_slope;pending_bs<=fit_slope;
+       if(!coherent) begin confirm<=1;O_locked<=0;end
+       else if(confirm<CONFIRM_FRAMES) confirm<=confirm+1'b1;
+       if(coherent && confirm>=CONFIRM_FRAMES-1) begin
+        O_valid<=1;O_locked<=1;
+        if(O_valid) begin
+         O_top_origin<=smooth(O_top_origin,top_origin,1,4);
+         O_bottom_origin<=smooth(O_bottom_origin,fit_origin[15:0],1,4);
+         O_top_slope<=smooth(O_top_slope,top_slope,8,64);
+         O_bottom_slope<=smooth(O_bottom_slope,fit_slope[15:0],8,64);
+        end else begin
+         O_top_origin<=top_origin;O_bottom_origin<=fit_origin;
+         O_top_slope<=top_slope;O_bottom_slope<=fit_slope;
+        end
+       end
+      end else begin
+       confirm<=0;O_locked<=0;
+       if(miss<HOLD_FRAMES) miss<=miss+1'b1;
+       else O_valid<=0;
+      end
+     end
+    end
+   endcase
+  end
+ end
+endmodule

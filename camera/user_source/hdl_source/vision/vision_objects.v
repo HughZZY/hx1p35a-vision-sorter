@@ -286,6 +286,8 @@ module vision_objects #(
     reg [6:0] div_step;
     reg div_fill,rect_fill,tri_fill,circle_fill;
     wire [64:0] div_trial={div_r,div_n[63]};
+    // One extended subtract supplies both unsigned comparison and remainder.
+    wire [65:0] div_difference={1'b0,div_trial}-{2'b0,div_d};
     // One synchronous RAM holds each support value and the vertex attaining
     // it. Geometry operates on a few cached vertices, never asynchronous RAM
     // ports. Each clock has at most one read and one queued write.
@@ -343,8 +345,14 @@ module vision_objects #(
       state==TRI_VERTEX || state==EDGE_AREA || state==REFINE_SCAN || state==REFINE_PERP ||
       state==BOX_MUL0 || state==BOX_MUL1 || state==AREA_MUL0 || state==AREA_MUL1 || state==ANGLE_STEP ||
       state==TRI_TIP_A || state==TRI_TIP_B || state==TILT_ROTATE;
-    wire signed [2*MUL_W:0] geom_add=$signed(mul0)+$signed(mul1);
-    wire signed [2*MUL_W:0] geom_sub=$signed(mul0)-$signed(mul1);
+    // These consumers occupy mutually exclusive existing states; no new cycles.
+    wire geom_negative=state==TRI_VERTEX || state==EDGE_AREA || state==REFINE_PERP;
+    wire signed [2*MUL_W:0] geom_rhs={mul1[2*MUL_W-1],mul1};
+    wire signed [2*MUL_W:0] geom_result=
+      $signed({mul0[2*MUL_W-1],mul0}) +
+      $signed(geom_rhs ^ {(2*MUL_W+1){geom_negative}}) + geom_negative;
+    wire signed [2*MUL_W:0] geom_add=geom_result;
+    wire signed [2*MUL_W:0] geom_sub=geom_result;
     wire [63:0] wide0={{(64-2*MUL_W){1'b0}},mul0};
     wire [63:0] wide1={{(64-2*MUL_W){1'b0}},mul1};
     wire signed [23:0] dot_value=geom_add;
@@ -389,7 +397,7 @@ module vision_objects #(
     reg [2:0] match_obj;
     reg [1:0] test_slot,best_slot;
     reg best_found;
-    reg [31:0] best_cost;
+    reg [COORD_W:0] best_cost;
     reg [7:0] next_id;
     reg [7:0] id_candidate;
     reg [1:0] id_scan_slot;
@@ -406,10 +414,23 @@ module vision_objects #(
     reg [1:0] tr_off[0:11];
     reg [1:0] object_slot[0:3];
     integer i,j,k,found_obj,insert_at,chosen;
-    integer gapx,gapy,gap2,distx,disty;
+    // Coordinate differences fit signed COORD_W+1 bits, including negatives.
+    reg signed [COORD_W:0] gapx,gapy;
+    integer gap2;
+    wire signed [COORD_W:0] track_delta_x=
+      $signed({1'b0,cx[match_obj]})-$signed({1'b0,tr_cx[test_slot]});
+    wire signed [COORD_W:0] track_delta_y=
+      $signed({1'b0,cy[match_obj]})-$signed({1'b0,tr_cy[test_slot]});
+    wire [COORD_W-1:0] track_abs_x=track_delta_x[COORD_W] ? -track_delta_x:track_delta_x;
+    wire [COORD_W-1:0] track_abs_y=track_delta_y[COORD_W] ? -track_delta_y:track_delta_y;
+    wire [COORD_W:0] track_cost={1'b0,track_abs_x}+{1'b0,track_abs_y};
     reg [31:0] cost_tmp;
     reg [1:0] voted_shape;
     reg [31:0] count_work,analysis_cycles;
+    // Exactly one colour can increment in each TRACK_COMMIT clock.
+    wire [31:0] selected_colour_count=colour[match_obj]==1 ? red_work :
+      colour[match_obj]==2 ? green_work : blue_work;
+    wire [31:0] incremented_colour_count=bcd_inc32(selected_colour_count);
 
     task load_vertices;
         input [4:0] a,b;
@@ -649,7 +670,7 @@ module vision_objects #(
                 end
                 DIVIDE:begin
                     div_n<=div_n<<1;
-                    if(div_trial>={1'b0,div_d}) begin div_r<=div_trial-div_d;div_q<={div_q[62:0],1'b1};end
+                    if(!div_difference[65]) begin div_r<=div_difference[63:0];div_q<={div_q[62:0],1'b1};end
                     else begin div_r<=div_trial[63:0];div_q<={div_q[62:0],1'b0};end
                     if(div_step==63) state<=DIV_DONE;else div_step<=div_step+1'b1;
                 end
@@ -905,13 +926,11 @@ module vision_objects #(
                 end
                 TRACK_PREP:begin
                     count_work<=O_count;
-                    used_slots<=0;matched_slots<=0;existing_match<=0;match_obj<=0;test_slot<=0;best_found<=0;best_cost<=32'hffffffff;
+                    used_slots<=0;matched_slots<=0;existing_match<=0;match_obj<=0;test_slot<=0;best_found<=0;best_cost<={(COORD_W+1){1'b1}};
                     if(selected_count==0) state<=PUBLISH;else state<=TRACK_FIND;
                 end
                 TRACK_FIND:begin
-                    distx=cx[match_obj]>tr_cx[test_slot]?cx[match_obj]-tr_cx[test_slot]:tr_cx[test_slot]-cx[match_obj];
-                    disty=cy[match_obj]>tr_cy[test_slot]?cy[match_obj]-tr_cy[test_slot]:tr_cy[test_slot]-cy[match_obj];
-                    cost_tmp=distx+disty;
+                    cost_tmp=track_cost;
                     if(tr_live[test_slot] && !used_slots[test_slot] && tr_colour[test_slot]==colour[match_obj] &&
                         cost_tmp<=MATCH_DIST && {area[match_obj],1'b0}>=tr_area[test_slot] && {tr_area[test_slot],1'b0}>=area[match_obj] && cost_tmp<best_cost) begin
                         best_found<=1;best_slot<=test_slot;best_cost<=cost_tmp;
@@ -936,7 +955,7 @@ module vision_objects #(
                         object_slot[match_obj]<=chosen;used_slots[chosen]<=1;matched_slots[chosen]<=1;
                         existing_match[match_obj]<=best_found;
                         if(match_obj+1>=selected_count) begin match_obj<=0;state<=TRACK_ID_START;end
-                        else begin match_obj<=match_obj+1'b1;test_slot<=0;best_found<=0;best_cost<=32'hffffffff;state<=TRACK_FIND;end
+                        else begin match_obj<=match_obj+1'b1;test_slot<=0;best_found<=0;best_cost<={(COORD_W+1){1'b1}};state<=TRACK_FIND;end
                     end
                 end
                 TRACK_ID_START:begin
@@ -976,9 +995,9 @@ module vision_objects #(
                             if(work_count_enable && tr_armed[chosen] && !tr_counted[chosen] && tr_hits[chosen]>=2 && tr_shape_samples[chosen]>=2 && shape[match_obj]!=0 && tr_cx[chosen]<LINE_X && cx[match_obj]>=LINE_X && !clipped[match_obj]) begin
                                 if(count_work!=32'hffffffff) count_work<=count_work+1'b1;tr_counted[chosen]<=1;
                                 case(colour[match_obj])
-                                    2'd1: red_work<=bcd_inc32(red_work);
-                                    2'd2: green_work<=bcd_inc32(green_work);
-                                    2'd3: blue_work<=bcd_inc32(blue_work);
+                                    2'd1: red_work<=incremented_colour_count;
+                                    2'd2: green_work<=incremented_colour_count;
+                                    2'd3: blue_work<=incremented_colour_count;
                                     default: ;
                                 endcase
                             end
@@ -1011,27 +1030,29 @@ module vision_objects #(
                     O_color_present<=0;
                     O_valid<=0;O_alarm<=0;O_alarm_any<=0;O_buzzer_alarm<=0;
                     for(i=0;i<4;i=i+1) begin
-                        if(i<selected_count) begin
-                            chosen=object_slot[i];
-                            O_valid[chosen]<=tr_hits[chosen]>=3;
-                            O_x_min[chosen*COORD_W+:COORD_W]<=x0[i];O_x_max[chosen*COORD_W+:COORD_W]<=x1[i];
-                            O_y_min[chosen*COORD_W+:COORD_W]<=y0[i];O_y_max[chosen*COORD_W+:COORD_W]<=y1[i];
-                            O_cx[chosen*COORD_W+:COORD_W]<=cx[i];O_cy[chosen*COORD_W+:COORD_W]<=cy[i];
-                            O_color[chosen*2+:2]<=colour[i];O_id[chosen*8+:8]<=tr_id[chosen];
-                            if (tr_hits[chosen]>=3 && colour[i]!=0)
-                                O_color_present[colour[i]]<=1'b1;
+                        found_obj=-1;
+                        for(j=0;j<4;j=j+1)
+                            if(j<selected_count && object_slot[j]==i) found_obj=j;
+                        if(found_obj>=0) begin
+                            O_valid[i]<=tr_hits[i]>=3;
+                            O_x_min[i*COORD_W+:COORD_W]<=x0[found_obj];O_x_max[i*COORD_W+:COORD_W]<=x1[found_obj];
+                            O_y_min[i*COORD_W+:COORD_W]<=y0[found_obj];O_y_max[i*COORD_W+:COORD_W]<=y1[found_obj];
+                            O_cx[i*COORD_W+:COORD_W]<=cx[found_obj];O_cy[i*COORD_W+:COORD_W]<=cy[found_obj];
+                            O_color[i*2+:2]<=colour[found_obj];O_id[i*8+:8]<=tr_id[i];
+                            if (tr_hits[i]>=3 && colour[found_obj]!=0)
+                                O_color_present[colour[found_obj]]<=1'b1;
                             voted_shape=0;
-                            if(tr_shape0[chosen]==tr_shape1[chosen]||tr_shape0[chosen]==tr_shape2[chosen]) voted_shape=tr_shape0[chosen];
-                            else if(tr_shape1[chosen]==tr_shape2[chosen]) voted_shape=tr_shape1[chosen];
-                            O_shape[chosen*2+:2]<=(clipped[i]||(shape[i]==0&&tr_unknown[chosen]>UNKNOWN_HOLD)||tr_shape_samples[chosen]<3)?2'd0:voted_shape;
-                            if(shape[i]!=0 || tr_unknown[chosen]>UNKNOWN_HOLD)O_angle[chosen*9+:9]<=angle[i];
-                            O_clipped[chosen]<=clipped[i];
-                            O_alarm[chosen*3+:3]<=tr_alarm[chosen];
-                            if(tr_hits[chosen]>=3 && tr_alarm[chosen]!=0) O_alarm_any<=1;
+                            if(tr_shape0[i]==tr_shape1[i]||tr_shape0[i]==tr_shape2[i]) voted_shape=tr_shape0[i];
+                            else if(tr_shape1[i]==tr_shape2[i]) voted_shape=tr_shape1[i];
+                            O_shape[i*2+:2]<=(clipped[found_obj]||(shape[found_obj]==0&&tr_unknown[i]>UNKNOWN_HOLD)||tr_shape_samples[i]<3)?2'd0:voted_shape;
+                            if(shape[found_obj]!=0 || tr_unknown[i]>UNKNOWN_HOLD)O_angle[i*9+:9]<=angle[found_obj];
+                            O_clipped[i]<=clipped[found_obj];
+                            O_alarm[i*3+:3]<=tr_alarm[i];
+                            if(tr_hits[i]>=3 && tr_alarm[i]!=0) O_alarm_any<=1;
                             // Sound uses current-frame evidence, independently
                             // of the three-frame visual alarm/clear hysteresis.
                             for(k=0;k<3;k=k+1)
-                                if(tr_hits[chosen]>=3 && tr_on[chosen*3+k]>=5) O_buzzer_alarm<=1;
+                                if(tr_hits[i]>=3 && tr_on[i*3+k]>=5) O_buzzer_alarm<=1;
                         end
                         if(!matched_slots[i] && tr_live[i]) begin
                             if(tr_misses[i]>=2) begin

@@ -1,6 +1,10 @@
+2026-10-10：视觉算法优化组合 D123 已完成综合、布局布线、SRAM 验证及配置 Flash 写入；保留 Color 全功能。资源记录见 ../Docs/10.10剩余资源.txt。
+
 # camera
 
 2026-10-01：本机五模式整合实现与当前验收状态见 [IMPLEMENTATION_FIVE_MODES.md](IMPLEMENTATION_FIVE_MODES.md)。新回归入口为 `sim/scripts/run_integrated_regression.ps1`，新构建入口为 `td_project/build_integrated.ps1`。本文件下方保留旧版独立模块的历史说明，其中“尚未接入顶层”等表述不代表当前源码。新镜像和上板状态以本版实施记录及对应构建目录为准。
+
+2026-10-09：二值化调试版本已迁移到主工程，保持主工程 1024×600 图像和 52.002 MHz HDMI 时序。上电先显示原视频，KEY1/KEY2 按原顺序切换原视频、Color、灰度、二值、边缘；KEY4 循环 Otsu/迭代色度差/固定96，KEY3 黑白翻转。二值化只显示形状文字，右侧白色区域作为背景参考；报警位 2 显示为 REVERSE。迁移构建与资源/时序记录见 [THRESHOLDING_MIGRATION_TO_CAMERA_20261009.md](THRESHOLDING_MIGRATION_TO_CAMERA_20261009.md)。
 
 基于安路 HX1P35A（PH1P35MDG324）的工件视觉巡检与目标跟踪 FPGA 工程。
 
@@ -146,3 +150,4 @@ python scripts\golden_adv.py --compare
 2. **收敛 Sobel 边界语义**：选择 BORDER_REPLICATE 或固定零填充，并补充边界回归测试。
 3. **顶层集成**：将验证过的灰度/Sobel 或颜色分割链接入 `design_top_wrapper` 的 HDMI 前端，不替换官方 MIPI/DDR/PHY/IP。
 4. **时序收敛与上板**：综合检查资源/时序后，再连接 SC500 摄像头和 HDMI 显示器。
+
