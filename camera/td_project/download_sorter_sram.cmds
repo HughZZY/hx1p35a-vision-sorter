@@ -1,0 +1,9 @@
+# SRAM 临时下载（易失，断电后配置丢失）—— 日常联调用这个最快
+# 用法：在有 TD 的机器上，把 BIT_PATH 改成实际 bit 路径后执行：
+#   D:\FPGA\Anlogic\TD6.2.1\bin\td_commands_prompt.exe D:/FPGA/Project/camera/td_project/download_sorter_sram.cmds
+# 前提：hwserver 已在 5555 端口运行（见 D:\FPGA\Project\camera\Docs\舵机分拣功能.md"烧录下载"小节）
+connect_cable -host_name 127.0.0.1:5555
+read_device_id -host_name 127.0.0.1:5555
+download -mode jtag -bit {D:/FPGA/Project/camera/build/integrated_????????_*/camera_integrated.bit} -host_name 127.0.0.1:5555
+read_device_id -host_name 127.0.0.1:5555
+exit

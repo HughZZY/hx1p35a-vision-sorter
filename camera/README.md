@@ -1,3 +1,5 @@
+2026-10-17：新增舵机颜色分拣功能（`vision/servo_controller.v` + `vision/sorter` 顶层接入 `design_top_wrapper`），红色工件穿过计数线即驱动舵机自动分拣，引脚与控制方法见 [舵机分拣功能](../Docs/舵机分拣功能.md)，仿真回归入口 `sim/scripts/run_servo_sorter.ps1`。（RTL 与仿真已完成，TD 综合/上板待拿到装有 TD 的机器后执行。）
+
 2026-10-10：视觉算法优化组合 D123 已完成综合、布局布线、SRAM 验证及配置 Flash 写入；保留 Color 全功能。资源记录见 ../Docs/10.10剩余资源.txt。
 
 # camera
