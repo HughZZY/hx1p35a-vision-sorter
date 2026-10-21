@@ -7,6 +7,7 @@ module tb_vision_sorter;
  reg clk=0;always #9.615 clk=~clk;
  reg rst_n=0;
  reg enable=1;
+ reg inhibit=0;
  reg [1:0] sort_color=2'd1;   // red
  reg [31:0] red=0,green=0,blue=0;
  wire [19:0] pulse;
@@ -20,7 +21,7 @@ module tb_vision_sorter;
    .SORT_ANGLE(100),
    .SORT_HOLD_MS(2),
    .RETURN_MS(2)
- ) dut(clk,rst_n,enable,sort_color,red,green,blue,pulse,sorting,sort_count);
+ ) dut(clk,rst_n,enable,inhibit,sort_color,red,green,blue,pulse,sorting,sort_count);
  localparam integer PASS_PULSE=26001;             // 0.5 ms
  localparam integer SORT_PULSE=26001+104004*100/180; // ~83781
  integer errors=0,k,ticks;
@@ -48,28 +49,42 @@ module tb_vision_sorter;
    // Reset/idle: pass angle, not sorting
    check_pulse(PASS_PULSE,"idle holds pass-angle pulse");
    check(sorting===1'b0,"idle is not sorting");
-   // A green or blue object must NOT trigger red sorting
+   // A green or blue object must NOT trigger red sorting.
    @(negedge clk); green=1; repeat(16) tick;
    check(sorting===1'b0,"green count increments do not trigger red sort");
    check(sort_count===32'd0,"no sort count for green");
    @(negedge clk); blue=5; repeat(16) tick;
    check(sorting===1'b0,"blue count increments do not trigger red sort");
-   // Now a red object triggers the sweep
-   @(negedge clk); red=1;
+   // Alarm blocks new work and lets the count baseline advance.
+   @(negedge clk); inhibit=1; red=1; repeat(16) tick;
+   check(sorting===1'b0,"alarm blocks a new red sort");
+   check(sort_count===32'd0,"alarm does not count a red sort");
+   @(negedge clk); inhibit=0; red=2;
    wait_sorting(1'b1);
+   check(sort_count===32'd1,"red after alarm clears sorts once");
    check_pulse(SORT_PULSE,"sort angle applied after red count edge");
-   check(sort_count===32'd1,"sort count incremented once");
-   // While sorting, a new red object is latched as pending; the second sweep
-   // is chained directly after the first (no idle gap), then returns to pass.
-   @(negedge clk); red=2;
+   // An alarm during an active sweep does not interrupt it and drops pending.
+   @(negedge clk); red=3; repeat(8) tick; inhibit=1;
+   repeat(8) tick;
+   check(sorting===1'b1,"alarm does not interrupt the active sweep");
+   check(pulse===SORT_PULSE[19:0],"active sweep keeps sort pulse during alarm");
    wait_sorting(1'b0);
-   check(sort_count===32'd2,"two red objects -> two chained sort counts");
+   check(sort_count===32'd1,"alarm drops pending red sweep");
    check_pulse(PASS_PULSE,"returns to pass angle after both sweeps");
+   @(negedge clk); red=4; repeat(16) tick;
+   check(sorting===1'b0,"alarm blocks new red event after active sweep");
+   @(negedge clk); inhibit=0; red=5;
+   wait_sorting(1'b1);
+   check(sort_count===32'd2,"new red event after alarm sorts");
+   // Without an alarm, an event during the active sweep remains queued.
+   @(negedge clk); red=6;
+   wait_sorting(1'b0);
+   check(sort_count===32'd3,"normal pending red event chains after active sweep");
    // Disable: no further sorting
    @(negedge clk); enable=0;
-   @(negedge clk); red=3; repeat(32) tick;
+   @(negedge clk); red=7; repeat(32) tick;
    check(sorting===1'b0,"disabled sorter ignores new counts");
-   check(sort_count===32'd2,"disabled sorter does not count");
+   check(sort_count===32'd3,"disabled sorter does not count");
    @(negedge clk); enable=1;
    // Blue target: blue count triggers, others don't
    @(negedge clk); sort_color=2'd3;
@@ -80,7 +95,7 @@ module tb_vision_sorter;
    wait_sorting(1'b1);
    check_pulse(SORT_PULSE,"blue count edge triggers blue sort");
    wait_sorting(1'b0);
-   check(sort_count===32'd3,"blue object counted as third sort");
+   check(sort_count===32'd4,"blue object counted as fourth sort");
    // Reset returns to idle + pass
    @(negedge clk); rst_n=0; #50;
    check(sorting===1'b0,"reset clears sorting state");

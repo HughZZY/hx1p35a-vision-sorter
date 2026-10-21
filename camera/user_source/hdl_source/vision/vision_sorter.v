@@ -50,6 +50,7 @@ module vision_sorter #(
     input  wire              I_clk,
     input  wire              I_rst_n,
     input  wire              I_enable,
+    input  wire              I_inhibit,
     input  wire [1:0]        I_sort_color,
     input  wire [31:0]       I_red_count,
     input  wire [31:0]       I_green_count,
@@ -79,7 +80,7 @@ module vision_sorter #(
     // Each color tracks its own previous count, so switching I_sort_color at
     // runtime cannot fabricate a false edge: only a real increment on the
     // currently selected color asserts count_changed (one cycle wide).
-    wire count_changed = I_enable &&
+    wire count_changed = I_enable && !I_inhibit &&
         ((I_sort_color==2'd1) ? (I_red_count   != prev_red) :
          (I_sort_color==2'd2) ? (I_green_count != prev_green) :
          (I_sort_color==2'd3) ? (I_blue_count  != prev_blue) : 1'b0);
@@ -119,8 +120,9 @@ module vision_sorter #(
                     end
                 end
                 SORT: begin
-                    // 分拣保持期间若又来一件，锁存 pending
-                    if (count_changed) pending <= 1'b1;
+                    // Alarm blocks queued work but lets the active sweep finish.
+                    if (I_inhibit) pending <= 1'b0;
+                    else if (count_changed) pending <= 1'b1;
                     if (timer == 0) begin
                         O_pulse_cycles <= PASS_PULSE[PULSE_W-1:0];
                         timer          <= RETURN_CYCLES - 1;
@@ -130,9 +132,15 @@ module vision_sorter #(
                     end
                 end
                 RETURN: begin
-                    if (count_changed) pending <= 1'b1;
+                    if (I_inhibit) pending <= 1'b0;
+                    else if (count_changed) pending <= 1'b1;
                     if (timer == 0) begin
-                        if (pending) begin
+                        if (I_inhibit) begin
+                            pending        <= 1'b0;
+                            O_sorting      <= 1'b0;
+                            O_pulse_cycles <= PASS_PULSE[PULSE_W-1:0];
+                            state          <= IDLE;
+                        end else if (pending) begin
                             // 立即执行下一轮分拣
                             pending        <= 1'b0;
                             O_sort_count   <= O_sort_count + 1'b1;

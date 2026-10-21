@@ -13,6 +13,8 @@ module design_top_wrapper (
 
     output wire       O_buzzer,
     output wire       O_servo_pwm,
+    output wire       O_servo_pwm_green,
+    output wire       O_servo_pwm_blue,
     output wire       O_tmds_ch0_p,
     output wire       O_tmds_ch1_p,
     output wire       O_tmds_ch2_p,
@@ -209,9 +211,15 @@ module design_top_wrapper (
     wire[31:0]  S_vision_red_count;
     wire[31:0]  S_vision_green_count;
     wire[31:0]  S_vision_blue_count;
-    wire[19:0]  S_servo_pulse_cycles;
-    wire        S_servo_sorting;
-    wire[31:0]  S_servo_sort_count;
+    wire[19:0]  S_servo_red_pulse_cycles;
+    wire[19:0]  S_servo_green_pulse_cycles;
+    wire[19:0]  S_servo_blue_pulse_cycles;
+    wire        S_servo_red_sorting;
+    wire        S_servo_green_sorting;
+    wire        S_servo_blue_sorting;
+    wire[31:0]  S_servo_red_sort_count;
+    wire[31:0]  S_servo_green_sort_count;
+    wire[31:0]  S_servo_blue_sort_count;
     reg         S_dbg_raw_seen;
     reg         S_dbg_isp_seen;
     reg         S_dbg_ddr_wr_seen;
@@ -760,37 +768,97 @@ isp_top u_isp_top (
         .O_blue_count   ( S_vision_blue_count )
     );
 
-    // Color sorting servo: counts of red/green/blue objects (published once per
-    // frame by the vision tracker) drive a 50 Hz servo PWM. The target color
-    // defaults to red (2'd1) and can be changed in the SORT_COLOR parameter.
-    // The sorter runs in the HDMI pixel clock domain; counts are updated there.
+    // Three independent color sorting channels. Each vision_sorter keeps its
+    // own count history and pending action, so simultaneous or back-to-back
+    // red/green/blue objects cannot consume one another's event.
     vision_sorter #(
         .CLK_HZ(HDMI_PIXEL_CLK_HZ),
-        .SORT_COLOR(1),          // 1=red 2=green 3=blue
+        .SORT_COLOR(1),
         .PASS_ANGLE(0),          // degrees at which items pass through
-        .SORT_ANGLE(100),        // degrees at which the target color is diverted
+        .SORT_ANGLE(100),
         .SORT_HOLD_MS(1200),
         .RETURN_MS(500)
-    ) u_vision_sorter (
+    ) u_red_sorter (
         .I_clk          ( S_hdmi_pixel_clk ),
         .I_rst_n        ( S_hdmi_rst_n ),
         .I_enable       ( 1'b1 ),
-        .I_sort_color   ( 2'd1 ),        // sort red items
+        .I_inhibit      ( S_vision_alarm ),
+        .I_sort_color   ( 2'd1 ),
         .I_red_count    ( S_vision_red_count ),
         .I_green_count  ( S_vision_green_count ),
         .I_blue_count   ( S_vision_blue_count ),
-        .O_pulse_cycles ( S_servo_pulse_cycles ),
-        .O_sorting      ( S_servo_sorting ),
-        .O_sort_count   ( S_servo_sort_count )
+        .O_pulse_cycles ( S_servo_red_pulse_cycles ),
+        .O_sorting      ( S_servo_red_sorting ),
+        .O_sort_count   ( S_servo_red_sort_count )
+    );
+
+    vision_sorter #(
+        .CLK_HZ(HDMI_PIXEL_CLK_HZ),
+        .SORT_COLOR(2),
+        .PASS_ANGLE(0),
+        .SORT_ANGLE(100),
+        .SORT_HOLD_MS(1200),
+        .RETURN_MS(500)
+    ) u_green_sorter (
+        .I_clk          ( S_hdmi_pixel_clk ),
+        .I_rst_n        ( S_hdmi_rst_n ),
+        .I_enable       ( 1'b1 ),
+        .I_inhibit      ( S_vision_alarm ),
+        .I_sort_color   ( 2'd2 ),
+        .I_red_count    ( S_vision_red_count ),
+        .I_green_count  ( S_vision_green_count ),
+        .I_blue_count   ( S_vision_blue_count ),
+        .O_pulse_cycles ( S_servo_green_pulse_cycles ),
+        .O_sorting      ( S_servo_green_sorting ),
+        .O_sort_count   ( S_servo_green_sort_count )
+    );
+
+    vision_sorter #(
+        .CLK_HZ(HDMI_PIXEL_CLK_HZ),
+        .SORT_COLOR(3),
+        .PASS_ANGLE(0),
+        .SORT_ANGLE(100),
+        .SORT_HOLD_MS(1200),
+        .RETURN_MS(500)
+    ) u_blue_sorter (
+        .I_clk          ( S_hdmi_pixel_clk ),
+        .I_rst_n        ( S_hdmi_rst_n ),
+        .I_enable       ( 1'b1 ),
+        .I_inhibit      ( S_vision_alarm ),
+        .I_sort_color   ( 2'd3 ),
+        .I_red_count    ( S_vision_red_count ),
+        .I_green_count  ( S_vision_green_count ),
+        .I_blue_count   ( S_vision_blue_count ),
+        .O_pulse_cycles ( S_servo_blue_pulse_cycles ),
+        .O_sorting      ( S_servo_blue_sorting ),
+        .O_sort_count   ( S_servo_blue_sort_count )
     );
 
     servo_controller #(
         .CLK_HZ(HDMI_PIXEL_CLK_HZ)
-    ) u_servo_controller (
+    ) u_red_servo_controller (
         .I_clk          ( S_hdmi_pixel_clk ),
         .I_rst_n        ( S_hdmi_rst_n ),
-        .I_pulse_cycles ( S_servo_pulse_cycles ),
+        .I_pulse_cycles ( S_servo_red_pulse_cycles ),
         .O_pwm          ( O_servo_pwm )
+    );
+
+    servo_controller #(
+        .CLK_HZ(HDMI_PIXEL_CLK_HZ)
+    ) u_green_servo_controller (
+        .I_clk          ( S_hdmi_pixel_clk ),
+        .I_rst_n        ( S_hdmi_rst_n ),
+        .I_pulse_cycles ( S_servo_green_pulse_cycles ),
+        .O_pwm          ( O_servo_pwm_green )
+    );
+
+    servo_controller #(
+        .CLK_HZ(HDMI_PIXEL_CLK_HZ)
+    ) u_blue_servo_controller (
+        .I_clk          ( S_hdmi_pixel_clk ),
+        .I_rst_n        ( S_hdmi_rst_n ),
+        .I_pulse_cycles ( S_servo_blue_pulse_cycles ),
+        .O_pwm          ( O_servo_pwm_blue )
     );
 
 
