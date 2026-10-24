@@ -1690,11 +1690,19 @@ endfunction
  begin bcd_digit=8'd48+((value>>(place*4))&16'hf);end endfunction
  function [7:0] latency_integer_digit;
  input [39:0] value;input integer place;
- integer i;reg prefix_nonzero;reg [3:0] digit;
+ reg prefix_nonzero;reg [3:0] digit;
  begin
-  digit=(value>>((8-place)*4))&4'hf;prefix_nonzero=0;
-  for(i=0;i<=place;i=i+1)
-   if(((value>>((8-i)*4))&4'hf)!=0)prefix_nonzero=1;
+  digit=0;prefix_nonzero=0;
+  case(place)
+   0: begin digit=value[35:32];prefix_nonzero=|value[35:32];end
+   1: begin digit=value[31:28];prefix_nonzero=|value[35:28];end
+   2: begin digit=value[27:24];prefix_nonzero=|value[35:24];end
+   3: begin digit=value[23:20];prefix_nonzero=|value[35:20];end
+   4: begin digit=value[19:16];prefix_nonzero=|value[35:16];end
+   5: begin digit=value[15:12];prefix_nonzero=|value[35:12];end
+   6: begin digit=value[11:8];prefix_nonzero=|value[35:8];end
+   default: begin digit=0;prefix_nonzero=1'b1;end
+  endcase
   if(place<6&&!prefix_nonzero)latency_integer_digit=8'd32;
   else latency_integer_digit=8'd48+digit;
  end
