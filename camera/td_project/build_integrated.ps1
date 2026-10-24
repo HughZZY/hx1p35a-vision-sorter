@@ -2,7 +2,9 @@
 param(
     [string]$TdExecutable = 'D:/FPGA/Anlogic/TD6.2.1/bin/td_commands_prompt.exe',
     [string]$OutputRoot = '',
-    [switch]$PrepareOnly
+    [switch]$PrepareOnly,
+    [switch]$SkipBitgen,
+    [switch]$SynthesisOnly
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
@@ -49,6 +51,14 @@ $tdOutput = $outputDir.Replace('\', '/')
 # paths here, then generate a relocatable invocation for this exact snapshot.
 $commands = [IO.File]::ReadAllText((Join-Path $snapshotProject 'build_integrated.tcl'))
 $commands = $commands.Replace('@PROJECT_DIR@', $snapshotPath).Replace('@SOURCE_DIR@', $tdSource).Replace('@OUTPUT_DIR@', $tdOutput)
+if ($SynthesisOnly) {
+    # Fast, comparable area checkpoint. Do not create implementation success
+    # markers or timing qualification for a synthesis-only run.
+    $commands = [regex]::Replace($commands, '(?ms)^place\s*\r?\n.*\z', "exit`n")
+} elseif ($SkipBitgen) {
+    $commands = [regex]::Replace($commands, '(?m)^bitgen .*\r?\n', '')
+    $commands = $commands.Replace('Synthesis, place, route, final timing report and bitgen completed.', 'Synthesis, place, route and final timing report completed; bitgen skipped.')
+}
 [IO.File]::WriteAllText($scriptPath, $commands, [Text.UTF8Encoding]::new($false))
 if ($PrepareOnly) { return }
 $consoleLog = Join-Path $outputDir 'console.log'
@@ -58,16 +68,33 @@ try {
     & $TdExecutable $scriptPath 2>&1 | Tee-Object -FilePath $consoleLog
     $tdExitCode = $LASTEXITCODE
 } finally { Pop-Location }
+if ($SynthesisOnly) {
+    $areaFile = Join-Path $outputDir 'gate_area.rpt'
+    $gateDb = Join-Path $outputDir 'gate.db'
+    if ($tdExitCode -ne 0 -or -not (Test-Path -LiteralPath $areaFile) -or -not (Test-Path -LiteralPath $gateDb)) {
+        throw "TD synthesis failed or output is incomplete (exit $tdExitCode). Inspect $consoleLog"
+    }
+    'Synthesis only; placement, routing, final timing and bitgen not run.' |
+        Set-Content -LiteralPath (Join-Path $outputDir 'synthesis.ok') -Encoding ascii
+    Write-Output "GATE_AREA=$areaFile"
+    Write-Output 'IMPLEMENTATION_QUALIFIED=false (synthesis only)'
+    return
+}
 $bitFile = Join-Path $outputDir 'camera_integrated.bit'
 $timingFile = Join-Path $outputDir 'final_timing.rpt'
 if ($tdExitCode -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $outputDir 'build.ok')) -or
-    -not (Test-Path -LiteralPath $bitFile) -or -not (Test-Path -LiteralPath $timingFile)) {
+    (-not $SkipBitgen -and -not (Test-Path -LiteralPath $bitFile)) -or -not (Test-Path -LiteralPath $timingFile)) {
     throw "TD build failed or output is incomplete (exit $tdExitCode). Inspect $consoleLog"
 }
-$bitHash = (Get-FileHash -LiteralPath $bitFile -Algorithm SHA256).Hash
-"$bitHash  camera_integrated.bit" | Set-Content -LiteralPath (Join-Path $outputDir 'bitstream.sha256') -Encoding ascii
-Write-Output "BITSTREAM=$bitFile"
-Write-Output "SHA256=$bitHash"
+$bitHash = $null
+if (-not $SkipBitgen) {
+    $bitHash = (Get-FileHash -LiteralPath $bitFile -Algorithm SHA256).Hash
+    "$bitHash  camera_integrated.bit" | Set-Content -LiteralPath (Join-Path $outputDir 'bitstream.sha256') -Encoding ascii
+    Write-Output "BITSTREAM=$bitFile"
+    Write-Output "SHA256=$bitHash"
+} else {
+    Write-Output 'BITGEN_SKIPPED=true'
+}
 Write-Output "FINAL_TIMING=$timingFile"
 . (Join-Path $snapshotProject 'validate_final_timing.ps1')
 $qualification = Get-FinalTimingValidation -ReportPath $timingFile

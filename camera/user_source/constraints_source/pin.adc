@@ -13,8 +13,10 @@ set_pin_assignment	{ I_button[3] }			{ LOCATION = C7; IOSTANDARD = LVCMOS33; PUL
 
 set_pin_assignment	{ O_buzzer }			{ LOCATION = C12; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = PULLUP; }
 set_pin_assignment	{ O_servo_pwm }		{ LOCATION = C18; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
-# O_servo_pwm_green and O_servo_pwm_blue intentionally remain unassigned
-# until the board manual confirms two additional GPIO package pins.
+# HX1P35B pin table and schematic sheets P01_FPGA/P05_GPIO: BANK32=3.3V.
+# Red J2-1/C18; green J2-2/D15; blue J2-4/E16. SRAM test: servos disconnected.
+set_pin_assignment { O_servo_pwm_green } { LOCATION = D15; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
+set_pin_assignment { O_servo_pwm_blue } { LOCATION = E16; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
 set_pin_assignment	{ O_tmds_ch0_p }		{ LOCATION = G16; IOSTANDARD = TMDS33; PULLTYPE = NONE; }
 set_pin_assignment	{ O_tmds_ch1_p }		{ LOCATION = F17; IOSTANDARD = TMDS33; PULLTYPE = NONE; }
 set_pin_assignment	{ O_tmds_ch2_p }		{ LOCATION = H14; IOSTANDARD = TMDS33; PULLTYPE = NONE; }

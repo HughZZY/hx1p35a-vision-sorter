@@ -9,6 +9,7 @@ module tb_three_color_sorter;
  wire [19:0] red_pulse, green_pulse, blue_pulse;
  wire red_sorting, green_sorting, blue_sorting;
  wire [31:0] red_sort_count, green_sort_count, blue_sort_count;
+ wire [1:0] red_state, green_state, blue_state;
 
  localparam integer PASS_PULSE=26001;
  localparam integer SORT_PULSE=26001+104004*100/180;
@@ -17,13 +18,13 @@ module tb_three_color_sorter;
 
  vision_sorter #(.CLK_HZ(52002000), .SORT_COLOR(1), .SORT_HOLD_MS(2), .RETURN_MS(2)) red_sorter(
    clk, rst_n, enable, inhibit, 2'd1, red, green, blue,
-   red_pulse, red_sorting, red_sort_count);
+   red_pulse, red_sorting, red_sort_count, red_state);
  vision_sorter #(.CLK_HZ(52002000), .SORT_COLOR(2), .SORT_HOLD_MS(2), .RETURN_MS(2)) green_sorter(
    clk, rst_n, enable, inhibit, 2'd2, red, green, blue,
-   green_pulse, green_sorting, green_sort_count);
+   green_pulse, green_sorting, green_sort_count, green_state);
  vision_sorter #(.CLK_HZ(52002000), .SORT_COLOR(3), .SORT_HOLD_MS(2), .RETURN_MS(2)) blue_sorter(
    clk, rst_n, enable, inhibit, 2'd3, red, green, blue,
-   blue_pulse, blue_sorting, blue_sort_count);
+   blue_pulse, blue_sorting, blue_sort_count, blue_state);
 
  task check; input ok; input [255:0] msg;
    begin if(!ok) begin $display("FAIL: %0s",msg); errors=errors+1; end end

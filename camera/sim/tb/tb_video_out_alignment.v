@@ -6,13 +6,13 @@ module tb_video_out_alignment;
     localparam W=64,H=3,HT=80,N=HT*H;
     reg clk=0,rst_n=0,vs=0,request=0,sof=0,eol=0;
     wire [23:0] rgb;wire [2:0] token;
-    wire busy,rd;wire [24:0] addr;
+    wire busy,rd;wire [24:0] addr;wire [31:0] frame_stamp;
     reg [23:0] expected[0:N-1];reg [2:0] markers[0:N-1];
     reg [23:0] reference;reg [2:0] markref;
     integer i,j,pix,epoch,errors,active,tail_seen,raw_mismatch;
     always #5 clk=~clk;
     video_out dut(.I_rst_n(rst_n),.I_ddr_clk(clk),.O_video_out_rd_busy(busy),
-        .I_video_in_wr_busy(1'b0),.I_video_out_rp(2'd0),.O_ddr_user_rd_en(rd),
+        .I_video_in_wr_busy(1'b0),.I_video_out_rp(2'd0),.I_frame_stamps({96'd0,32'h12345678}),.O_frame_stamp(frame_stamp),.O_ddr_user_rd_en(rd),
         .O_ddr_user_addr(addr),.I_ddr_user_ready(1'b0),.I_ddr_user_rd_valid(1'b0),
         .I_ddr_user_rd_data(128'd0),.I_dsi_clk(clk),.I_video_vsync(vs),
         .I_video_rd_en(request),.O_vdieo_data(rgb));

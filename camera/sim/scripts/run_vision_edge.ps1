@@ -15,7 +15,7 @@ $generator = Join-Path $PSScriptRoot 'edge_stream_golden.py'
 $files = @('vision_delay.v','vision_window3.v','vision_gaussian5.v','vision_edge_stream.v') | ForEach-Object { Join-Path $hdlRoot $_ }
 $files += @('tb_vision_delay.v','tb_vision_edge_link.v','tb_vision_edge_stream.v') | ForEach-Object { Join-Path (Join-Path $simRoot 'tb') $_ }
 function Invoke-EdgeCase([string]$Top,[string]$Log,[string]$Pass,[string[]]$Overrides=@()) {
-    & $vsim -c -novopt -lib work @Overrides $Top -l $Log -do 'run -all; quit -f'
+    & $vsim -c -lib work @Overrides $Top -l $Log -do 'run -all; quit -f'
     if ($LASTEXITCODE -ne 0) { throw "$Top simulator exit $LASTEXITCODE" }
     $content = Get-Content -LiteralPath $Log -Raw
     if ($content -notmatch [regex]::Escape($Pass) -or $content -match '\*\* (Fatal|Error)') {

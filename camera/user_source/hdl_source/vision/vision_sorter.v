@@ -57,7 +57,8 @@ module vision_sorter #(
     input  wire [31:0]       I_blue_count,
     output reg  [PULSE_W-1:0] O_pulse_cycles,
     output reg               O_sorting,
-    output reg  [31:0]       O_sort_count
+    output reg  [31:0]       O_sort_count,
+    output wire [1:0]        O_state
 );
 
     // 角度 -> 脉冲宽度（线性映射）
@@ -68,10 +69,12 @@ module vision_sorter #(
     localparam integer HOLD_CYCLES  = (CLK_HZ / 1000) * SORT_HOLD_MS;
     localparam integer RETURN_CYCLES= (CLK_HZ / 1000) * RETURN_MS;
 
-    localparam integer CNT_W = 32;
+    localparam integer MAX_CYCLES = HOLD_CYCLES > RETURN_CYCLES ? HOLD_CYCLES : RETURN_CYCLES;
+    localparam integer CNT_W = MAX_CYCLES > 1 ? $clog2(MAX_CYCLES) : 1;
 
     reg [1:0] state;
     localparam [1:0] IDLE=2'd0, SORT=2'd1, RETURN=2'd2;
+    assign O_state = state;
 
     reg [CNT_W-1:0] timer;
     reg             pending;
@@ -121,7 +124,7 @@ module vision_sorter #(
                 end
                 SORT: begin
                     // Alarm blocks queued work but lets the active sweep finish.
-                    if (I_inhibit) pending <= 1'b0;
+                    if (I_inhibit || !I_enable) pending <= 1'b0;
                     else if (count_changed) pending <= 1'b1;
                     if (timer == 0) begin
                         O_pulse_cycles <= PASS_PULSE[PULSE_W-1:0];
@@ -132,15 +135,15 @@ module vision_sorter #(
                     end
                 end
                 RETURN: begin
-                    if (I_inhibit) pending <= 1'b0;
+                    if (I_inhibit || !I_enable) pending <= 1'b0;
                     else if (count_changed) pending <= 1'b1;
                     if (timer == 0) begin
-                        if (I_inhibit) begin
+                        if (I_inhibit || !I_enable) begin
                             pending        <= 1'b0;
                             O_sorting      <= 1'b0;
                             O_pulse_cycles <= PASS_PULSE[PULSE_W-1:0];
                             state          <= IDLE;
-                        end else if (pending) begin
+                        end else if (pending || count_changed) begin
                             // 立即执行下一轮分拣
                             pending        <= 1'b0;
                             O_sort_count   <= O_sort_count + 1'b1;

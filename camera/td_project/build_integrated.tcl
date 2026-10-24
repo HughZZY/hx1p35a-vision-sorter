@@ -16,9 +16,13 @@ report_area -file {@OUTPUT_DIR@/gate_area.rpt} -verbose
 report_timing_summary -file {@OUTPUT_DIR@/gate_timing.rpt}
 report_design_cell_num -hier -top 30
 place
+export_db {@OUTPUT_DIR@/placed.db}
+report_area -file {@OUTPUT_DIR@/place_area.rpt} -verbose
+report_timing_summary -file {@OUTPUT_DIR@/place_timing.rpt}
 route
 update_timing -mode final
 export_db {@OUTPUT_DIR@/routed.db}
+report_area -file {@OUTPUT_DIR@/routed_area.rpt} -verbose
 report_timing_summary -file {@OUTPUT_DIR@/final_timing.rpt}
 bitgen -bit {@OUTPUT_DIR@/camera_integrated.bit} -gen_mask
 set visionStatus [open {@OUTPUT_DIR@/build.ok} w]

@@ -3,6 +3,14 @@ create_clock -name {mipi_rx_ck_pad} -period 2.222 -waveform {0.000 1.111} [get_n
 
 derive_clocks
 
+# PROC Gray counter crossing: bound source-register to first synchronizer
+# stage propagation below the 20 ns source period (2 ns margin). This replaces
+# the unrelated phase-based setup requirement only on this CDC bus. Both Gray
+# synchronizer stages and all downstream paths retain their normal checks.
+set_max_delay -datapath_only 18.000 \
+    -from [get_regs {S_proc_ticks_gray[0] S_proc_ticks_gray[1] S_proc_ticks_gray[2] S_proc_ticks_gray[3] S_proc_ticks_gray[4] S_proc_ticks_gray[5] S_proc_ticks_gray[6] S_proc_ticks_gray[7] S_proc_ticks_gray[8] S_proc_ticks_gray[9] S_proc_ticks_gray[10] S_proc_ticks_gray[11] S_proc_ticks_gray[12] S_proc_ticks_gray[13] S_proc_ticks_gray[14] S_proc_ticks_gray[15] S_proc_ticks_gray[16] S_proc_ticks_gray[17] S_proc_ticks_gray[18] S_proc_ticks_gray[19] S_proc_ticks_gray[20] S_proc_ticks_gray[21] S_proc_ticks_gray[22] S_proc_ticks_gray[23] S_proc_ticks_gray[24] S_proc_ticks_gray[25] S_proc_ticks_gray[26] S_proc_ticks_gray[27] S_proc_ticks_gray[28] S_proc_ticks_gray[29] S_proc_ticks_gray[30] S_proc_ticks_gray[31]}] \
+    -to [get_regs {S_proc_ticks_gray_meta[0] S_proc_ticks_gray_meta[1] S_proc_ticks_gray_meta[2] S_proc_ticks_gray_meta[3] S_proc_ticks_gray_meta[4] S_proc_ticks_gray_meta[5] S_proc_ticks_gray_meta[6] S_proc_ticks_gray_meta[7] S_proc_ticks_gray_meta[8] S_proc_ticks_gray_meta[9] S_proc_ticks_gray_meta[10] S_proc_ticks_gray_meta[11] S_proc_ticks_gray_meta[12] S_proc_ticks_gray_meta[13] S_proc_ticks_gray_meta[14] S_proc_ticks_gray_meta[15] S_proc_ticks_gray_meta[16] S_proc_ticks_gray_meta[17] S_proc_ticks_gray_meta[18] S_proc_ticks_gray_meta[19] S_proc_ticks_gray_meta[20] S_proc_ticks_gray_meta[21] S_proc_ticks_gray_meta[22] S_proc_ticks_gray_meta[23] S_proc_ticks_gray_meta[24] S_proc_ticks_gray_meta[25] S_proc_ticks_gray_meta[26] S_proc_ticks_gray_meta[27] S_proc_ticks_gray_meta[28] S_proc_ticks_gray_meta[29] S_proc_ticks_gray_meta[30] S_proc_ticks_gray_meta[31]}]
+
 rename_clock -name {pll_clk_100m} [get_clocks {u_PLL/ph1p_phy_pll_wrapper_25a56e5ce2f9_Inst/u_PH1P_PHY_PLL.clkc[0]}]
 rename_clock -name {pll_clk_24m} [get_clocks {u_PLL/ph1p_phy_pll_wrapper_25a56e5ce2f9_Inst/u_PH1P_PHY_PLL.clkc[1]}]
 rename_clock -name {HDMI_PIXEL_CLK} [get_clocks {u_PLL/ph1p_phy_pll_wrapper_25a56e5ce2f9_Inst/u_PH1P_PHY_PLL.clkc[4]}]

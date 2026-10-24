@@ -8,6 +8,8 @@ module video_out (
     output wire       O_video_out_rd_busy,  
     input wire        I_video_in_wr_busy,   
     input wire[1:0]   I_video_out_rp,
+    input wire[127:0] I_frame_stamps,
+    output reg[31:0]  O_frame_stamp,
     output wire       O_ddr_user_rd_en,
     output reg[24:0]  O_ddr_user_addr,
     input wire        I_ddr_user_ready,
@@ -65,6 +67,20 @@ module video_out (
                 S_fifo_rst <= 1'b0;
             else
                 S_fifo_rst <= S_fifo_rst;
+    end
+
+    // The selected stamp is held for the entire displayed frame, so it can
+    // be sampled with the matching HDMI frame-start token.
+    always @(posedge I_ddr_clk or negedge I_rst_n) begin
+        if(!I_rst_n)
+            O_frame_stamp <= 32'd0;
+        else if(S_video_frame_start)
+            case(I_video_out_rp)
+                2'd0: O_frame_stamp <= I_frame_stamps[31:0];
+                2'd1: O_frame_stamp <= I_frame_stamps[63:32];
+                2'd2: O_frame_stamp <= I_frame_stamps[95:64];
+                default: O_frame_stamp <= I_frame_stamps[127:96];
+            endcase
     end
 
 

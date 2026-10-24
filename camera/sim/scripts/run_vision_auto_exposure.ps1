@@ -13,7 +13,7 @@ try {
     if($LASTEXITCODE -ne 0) {throw 'AE compilation failed'}
     foreach($aeTest in @('tb_vision_auto_exposure','tb_vision_camera_i2c','tb_vision_camera_batch_timeout','tb_vision_i2c_timing')) {
         $aeLog=Join-Path $aeWorkPath ($aeTest+'.log')
-        & (Join-Path $ModelSimDir 'vsim.exe') -c -novopt -lib ae_work $aeTest -l $aeLog -do 'run -all; quit -f'
+        & (Join-Path $ModelSimDir 'vsim.exe') -c -lib ae_work $aeTest -l $aeLog -do 'run -all; quit -f'
         $aeOutput=Get-Content -LiteralPath $aeLog -Raw
         if($aeOutput -notmatch ('PASS '+$aeTest) -or $aeOutput -match '\*\* (Fatal|Error)|FAIL ') {throw ('AE regression failed: '+$aeTest)}
     }

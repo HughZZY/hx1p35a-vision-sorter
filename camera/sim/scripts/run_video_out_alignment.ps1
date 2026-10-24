@@ -14,7 +14,7 @@ try {
         (Join-Path $hdlRoot 'vision\vision_delay.v') `
         (Join-Path $simRoot 'tb\tb_video_out_alignment.v')
     if ($LASTEXITCODE -ne 0) { throw 'RTL compile failed' }
-    & (Join-Path $ModelSimBin 'vsim.exe') -c -novopt -lib input_audit `
+    & (Join-Path $ModelSimBin 'vsim.exe') -c -lib input_audit `
         tb_video_out_alignment -l video_out_alignment.log -do 'run -all; quit -f'
     if ($LASTEXITCODE -ne 0) { throw 'Simulation failed' }
     $content = Get-Content -LiteralPath 'video_out_alignment.log' -Raw

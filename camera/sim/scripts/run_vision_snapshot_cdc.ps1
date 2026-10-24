@@ -18,7 +18,7 @@ try {
     )
     foreach ($case in $cases) {
         $overrides = $case.Args
-        & (Join-Path $ModelSimBin 'vsim.exe') -c -novopt -lib work @overrides `
+        & (Join-Path $ModelSimBin 'vsim.exe') -c -lib work @overrides `
             tb_vision_snapshot_cdc -l $case.Log -do 'run -all; quit -f'
         if ($LASTEXITCODE -ne 0) { throw 'Simulation failed' }
         $content = Get-Content -LiteralPath $case.Log -Raw

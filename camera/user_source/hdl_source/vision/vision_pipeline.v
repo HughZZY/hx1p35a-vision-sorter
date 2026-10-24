@@ -6,6 +6,8 @@ module vision_pipeline #(parameter integer IMG_W=1024,IMG_H=600,H_TOTAL=1344,COO
  input wire I_invert,I_scharr,I_edge_binary,
  input wire [2:0] I_ae_state,input wire [15:0] I_exposure,I_gain,input wire I_ae_fault,
  input wire [43:0] I_wb,
+ input wire [31:0] I_capture_stamp,I_proc_ticks,
+ input wire [1:0] I_servo_red_state,I_servo_green_state,I_servo_blue_state,
  output reg O_de,O_frame_start,O_frame_end,
  output reg [COORD_W-1:0] O_x,O_y,output reg [23:0] O_rgb,
  output wire O_track_present,output wire [31:0] O_count,
@@ -157,16 +159,52 @@ module vision_pipeline #(parameter integer IMG_W=1024,IMG_H=600,H_TOTAL=1344,COO
    lift=lifted>=4096?8'd255:lifted[11:4];
   end
  endfunction
+ // Associate each captured/displayed frame with its CSI-start time. This is
+ // sixteen-entry timestamp memory: DDR payload and frame buffers are not
+ // expanded. Result publication carries frame_serial from vision_objects.
+ reg [31:0] proc_stamps [0:15];
+ reg [15:0] proc_stamp_valid;
+ reg [31:0] proc_input_frame,proc_last_result_frame,proc_latency_ticks;
+ wire [3:0] proc_write_slot=proc_input_frame[3:0]+4'd1;
+ // Do not reset the payload: this permits small RAM inference. Valid bits
+ // mask all unwritten entries after reset without changing publication timing.
+ always @(posedge I_clk)
+  if(I_rst_n && I_frame_start) proc_stamps[proc_write_slot]<=I_capture_stamp;
+ reg proc_latency_valid,proc_latency_update;
+ always @(posedge I_clk or negedge I_rst_n) begin
+  if(!I_rst_n) begin
+   proc_input_frame<=0;proc_last_result_frame<=32'hffffffff;
+   proc_latency_ticks<=0;proc_latency_valid<=0;proc_latency_update<=0;
+   proc_stamp_valid<=0;
+  end else begin
+   proc_latency_update<=0;
+   if(I_frame_start) begin
+    proc_input_frame<=proc_input_frame+1'b1;
+    proc_stamp_valid[proc_write_slot]<=1'b1;
+   end
+   if(analysis_valid && result_frame!=proc_last_result_frame) begin
+    proc_last_result_frame<=result_frame;
+    if(proc_stamp_valid[result_frame[3:0]]) begin
+     proc_latency_ticks<=I_proc_ticks-proc_stamps[result_frame[3:0]];
+     proc_latency_valid<=1'b1;
+     proc_latency_update<=1'b1;
+    end
+   end
+  end
+ end
  wire [39:0] latency_bcd;
- localparam [15:0] CLOCKS_PER_US=PIXEL_CLK_HZ/1000000;
- wire [31:0] latency_us;
+ // 50 MHz timer: 500 ticks = 0.01 ms. Add half a unit before division
+ // so the displayed value is rounded to the nearest hundredth of a ms.
+ localparam [15:0] CLOCKS_PER_MS_X100=16'd500;
+ wire [32:0] latency_ms_x100;
+ wire [32:0] latency_ticks_rounded={1'b0,proc_latency_ticks}+33'd250;
  wire latency_done;
- vision_unsigned_divider #(.NUM_W(32),.DEN_W(16)) u_latency_divider(
-  .I_clk(I_clk),.I_rst_n(I_rst_n),.I_start(output_sof),.I_numerator(measured_cycles),
-  .I_denominator(CLOCKS_PER_US),.O_busy(),.O_done(latency_done),.O_zero(),.O_quotient(latency_us));
+ vision_unsigned_divider #(.NUM_W(33),.DEN_W(16)) u_latency_divider(
+  .I_clk(I_clk),.I_rst_n(I_rst_n),.I_start(proc_latency_update),.I_numerator(latency_ticks_rounded),
+  .I_denominator(CLOCKS_PER_MS_X100),.O_busy(),.O_done(latency_done),.O_zero(),.O_quotient(latency_ms_x100));
  wire [39:0] frame_bcd;
  vision_bcd32 u_frame_digits(.I_clk(I_clk),.I_rst_n(I_rst_n),.I_start(output_sof),.I_value(sframe),.O_digits(frame_bcd));
- vision_bcd32 u_latency_digits(.I_clk(I_clk),.I_rst_n(I_rst_n),.I_start(latency_done),.I_value(latency_us),.O_digits(latency_bcd));
+ vision_bcd32 u_latency_digits(.I_clk(I_clk),.I_rst_n(I_rst_n),.I_start(latency_done),.I_value(latency_ms_x100[31:0]),.O_digits(latency_bcd));
  wire [39:0] total_bcd;
  vision_bcd32 u_total_digits(.I_clk(I_clk),.I_rst_n(I_rst_n),.I_start(output_sof),.I_value(scount),.O_digits(total_bcd));
  wire [175:0] decimal_digits;
@@ -178,13 +216,17 @@ module vision_pipeline #(parameter integer IMG_W=1024,IMG_H=600,H_TOTAL=1344,COO
  wire [4*COORD_W-1:0] label_x,label_y;
  wire [3:0] visible_objects;
  wire [63:0] angle_values,angle_digits;
+ wire [127:0] coord_values,coord_digits;
  genvar vis;
  generate for(vis=0;vis<4;vis=vis+1)begin : confirmed_shape_display
   assign visible_objects[vis]=sv[vis] && sshape[vis*2+:2]!=0;
   wire signed [8:0] signed_angle=sangle[vis*9+:9];
   assign angle_values[vis*16+:16]=signed_angle<0?-signed_angle:signed_angle;
+  assign coord_values[vis*32+:16]=scx[vis*COORD_W+:COORD_W];
+  assign coord_values[vis*32+16+:16]=scy[vis*COORD_W+:COORD_W];
  end endgenerate
  vision_osd_numbers #(.FIELDS(4)) u_angle_digits(I_clk,I_rst_n,output_sof,angle_values,angle_digits);
+ vision_osd_numbers #(.FIELDS(8)) u_coord_digits(I_clk,I_rst_n,output_sof,coord_values,coord_digits);
  vision_label_layout #(.IMG_W(IMG_W),.IMG_H(IMG_H),.COORD_W(COORD_W)) u_labels(
   .I_clk(I_clk),.I_rst_n(I_rst_n),.I_start(output_sof),.I_valid(visible_objects),.I_xmin(sx0),.I_ymin(sy0),.O_x(label_x),.O_y(label_y));
  reg [23:0] background;wire [23:0] composited;
@@ -204,12 +246,13 @@ module vision_pipeline #(parameter integer IMG_W=1024,IMG_H=600,H_TOTAL=1344,COO
  end
  vision_text_osd #(.IMG_W(IMG_W),.IMG_H(IMG_H),.COORD_W(COORD_W),.PROC_CYCLES(EDGE_LAT+3),.PIXEL_CLK_HZ(PIXEL_CLK_HZ)) u_osd(
   .I_clk(I_clk),.I_rst_n(I_rst_n),.I_belt_top(osd_top),.I_belt_bottom(osd_bottom),.I_belt_valid(dv),.I_belt_locked(dl),.I_light_status(dlight),
-  .I_label_x(label_x),.I_label_y(label_y),.I_angle(sangle),.I_angle_digits(angle_digits),.I_frame_bcd(frame_bcd),.I_latency_bcd(latency_bcd),.I_tone_gain(displayed_gain),.I_total_bcd(total_bcd),.I_digits(decimal_digits),.I_de(osd_de),.I_x(osd_x),.I_y(osd_y),.I_rgb(osd_rgb),.I_mode(mode),.I_algorithm(algorithm),
+  .I_label_x(label_x),.I_label_y(label_y),.I_angle(sangle),.I_angle_digits(angle_digits),.I_coord_digits(coord_digits),.I_frame_bcd(frame_bcd),.I_latency_bcd(latency_bcd),.I_proc_valid(proc_latency_valid),.I_tone_gain(displayed_gain),.I_total_bcd(total_bcd),.I_digits(decimal_digits),.I_de(osd_de),.I_x(osd_x),.I_y(osd_y),.I_rgb(osd_rgb),.I_mode(mode),.I_algorithm(algorithm),
   .I_raw_mean(I_wb[43:20]),
   .I_invert(cfg[2]),.I_scharr(cfg[1]),.I_edge_binary(cfg[0]),.I_threshold(t),.I_threshold_valid(tv),.I_threshold_timeout(tt),
   .I_objects_valid(visible_objects),.I_x_min(sx0),.I_y_min(sy0),.I_x_max(sx1),.I_y_max(sy1),.I_cx(scx),.I_cy(scy),
   .I_color(scol),.I_shape(sshape),.I_id(sid),.I_alarm(sa),.I_analysis_valid(sav),.I_overflow(sov),.I_count(scount),
   .I_red_count(display_red_count),.I_green_count(display_green_count),.I_blue_count(display_blue_count),
+  .I_servo_red_state(I_servo_red_state),.I_servo_green_state(I_servo_green_state),.I_servo_blue_state(I_servo_blue_state),.I_sort_inhibit(O_alarm),
   .I_clipped(sclip),.I_deadline_miss(sdeadline),.I_target_overflow(starget),.I_result_frame(sframe),
   .I_edge_low(EDGE_LOW[7:0]),.I_edge_high(EDGE_HIGH[7:0]),.I_ae_state(ae[34:32]),.I_exposure(ae[31:16]),.I_gain(ae[15:0]),.I_ae_fault(ae[35]),.O_rgb(composited));
  wire [2*COORD_W+2:0] final_token;

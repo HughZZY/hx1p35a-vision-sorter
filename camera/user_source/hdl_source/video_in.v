@@ -7,6 +7,7 @@ module video_in (
     input wire         I_camera_frame_start,
     input wire         I_camera_valid,
     input wire[127:0]  I_camera_data,
+    input wire[31:0]   I_camera_frame_stamp,
     input wire         I_mipi_rx_error,
 
     input wire         I_ddr_clk,
@@ -15,6 +16,7 @@ module video_in (
     input wire         I_video_out_rd_busy,
     output wire        O_video_in_wr_busy,
     output reg[1:0]    O_video_out_rp,     ///读指针
+    output reg[127:0]  O_frame_stamps,
 
     output reg         O_ddr_user_wr_en,
     output reg[24:0]   O_ddr_user_addr,
@@ -114,6 +116,15 @@ module video_in (
                 end
             else
                 S_video_in_wp <= S_video_in_wp;
+    end
+
+    // Associate the CSI-start timestamp with the DDR bank selected for this
+    // frame. The bundled value is stable for the complete camera frame.
+    always @(posedge I_ddr_clk or negedge I_rst_n) begin
+        if(!I_rst_n)
+            O_frame_stamps <= 128'd0;
+        else if(S_frame_start && !I_mipi_rx_error)
+            O_frame_stamps[S_video_in_wp*32 +: 32] <= I_camera_frame_stamp;
     end
 
 

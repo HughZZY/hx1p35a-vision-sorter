@@ -12,7 +12,7 @@ module tb_color_fullframe;
  vision_hdmi_adapter #(.IMG_W(W),.IMG_H(H),.H_TOTAL(HT),.COLOR_ONLY(0),.PIXEL_CLK_HZ(52002000)) dut(
   .I_clk(clk),.I_rst_n(rst),.I_de(read_token[4]),.I_frame_start(read_token[3]),.I_line_end(read_token[2]),.I_frame_end(1'b0),
   .I_hsync(read_token[1]),.I_vsync(read_token[0]),.I_rgb(read_rgb),.I_mode(3'd1),.I_algorithm(2'd1),
-  .I_invert(1'b0),.I_scharr(1'b1),.I_edge_binary(1'b1),.I_ae_state(3'd2),.I_exposure(16'd900),.I_gain(16'd32),.I_ae_fault(1'b0),
+  .I_invert(1'b0),.I_scharr(1'b1),.I_ae_state(3'd2),.I_exposure(16'd900),.I_gain(16'd32),.I_ae_fault(1'b0),
   .I_wb({24'd0,10'd256,10'd256}),
   .O_rd_req(),.O_de(ode),.O_frame_start(ofs),.O_line_end(olast),.O_frame_end(ofe),.O_hsync(ohs),.O_vsync(ovs),.O_rgb(pix),
   .O_area(),.O_count(count),.O_red_count(),.O_green_count(),.O_blue_count(),.O_track_present(),.O_alarm(),

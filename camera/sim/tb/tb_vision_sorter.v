@@ -13,6 +13,7 @@ module tb_vision_sorter;
  wire [19:0] pulse;
  wire sorting;
  wire [31:0] sort_count;
+ wire [1:0] state;
  // Short times: HOLD 2 ms, RETURN 2 ms. Angle 0 -> pass(0.5ms), 100 -> sort.
  vision_sorter #(
    .CLK_HZ(52002000),
@@ -21,7 +22,7 @@ module tb_vision_sorter;
    .SORT_ANGLE(100),
    .SORT_HOLD_MS(2),
    .RETURN_MS(2)
- ) dut(clk,rst_n,enable,inhibit,sort_color,red,green,blue,pulse,sorting,sort_count);
+ ) dut(clk,rst_n,enable,inhibit,sort_color,red,green,blue,pulse,sorting,sort_count,state);
  localparam integer PASS_PULSE=26001;             // 0.5 ms
  localparam integer SORT_PULSE=26001+104004*100/180; // ~83781
  integer errors=0,k,ticks;

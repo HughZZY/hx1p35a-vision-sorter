@@ -52,6 +52,7 @@ module design_top_wrapper (
     wire [1:0] S_algorithm_request;
     wire S_invert_request,S_scharr_request,S_edge_binary_request;
     localparam integer HDMI_PIXEL_CLK_HZ = 52002000;
+    localparam integer PROC_TIMER_HZ = 50000000;
     wire S_vision_alarm,S_ae_fg_valid,S_ae_target_valid,S_ae_roi_valid;
     wire S_cfg_error,S_ae_cfg_error,S_ae_fault;
     wire [35:0] S_ae_status;
@@ -83,6 +84,46 @@ module design_top_wrapper (
       end
     always @(posedge S_24m_clk or negedge S_rst_n)
       if(!S_rst_n) capture_sync<=0;else capture_sync<={capture_sync[1:0],capture_toggle};
+
+    // PROC begins at CSI frame-start and ends at vision result publication.
+    // Gray coding permits a coherent sample of the system timer in HDMI clock.
+    reg [31:0] S_proc_ticks;
+    wire [31:0] S_proc_ticks_next = S_proc_ticks + 32'd1;
+    // Register the source Gray bus: a combinational binary-to-Gray encoder
+    // can glitch when several binary counter bits change on the same edge.
+    reg [31:0] S_proc_ticks_gray;
+    (* async_reg="true" *) reg [2:0] S_proc_capture_sync;
+    (* async_reg="true" *) reg [31:0] S_proc_ticks_gray_meta,S_proc_ticks_gray_hdmi;
+    (* async_reg="true" *) reg [31:0] S_proc_stamp_csi_meta,S_proc_stamp_csi;
+    reg [31:0] S_proc_capture_stamp;
+    wire [31:0] S_proc_ticks_hdmi;
+    function [31:0] gray_to_bin;
+        input [31:0] value;
+        integer gray_bit;
+        begin
+            gray_to_bin[31]=value[31];
+            for(gray_bit=30;gray_bit>=0;gray_bit=gray_bit-1)
+                gray_to_bin[gray_bit]=gray_to_bin[gray_bit+1]^value[gray_bit];
+        end
+    endfunction
+    always @(posedge I_sys_clk or negedge S_rst_n) begin
+        if(!S_rst_n) begin
+            S_proc_ticks<=32'd0; S_proc_ticks_gray<=32'd0;
+            S_proc_capture_sync<=3'd0; S_proc_capture_stamp<=32'd0;
+        end else begin
+            S_proc_ticks<=S_proc_ticks_next;
+            S_proc_ticks_gray<=S_proc_ticks_next ^ (S_proc_ticks_next >> 1);
+            S_proc_capture_sync<={S_proc_capture_sync[1:0],capture_toggle};
+            if(S_proc_capture_sync[2]^S_proc_capture_sync[1]) S_proc_capture_stamp<=S_proc_ticks;
+        end
+    end
+    always @(posedge S_csi_rx_clk or negedge S_rst_n)
+        if(!S_rst_n) begin S_proc_stamp_csi_meta<=0;S_proc_stamp_csi<=0;end
+        else begin S_proc_stamp_csi_meta<=S_proc_capture_stamp;S_proc_stamp_csi<=S_proc_stamp_csi_meta;end
+    always @(posedge S_hdmi_pixel_clk or negedge S_hdmi_rst_n)
+        if(!S_hdmi_rst_n) begin S_proc_ticks_gray_meta<=0;S_proc_ticks_gray_hdmi<=0;end
+        else begin S_proc_ticks_gray_meta<=S_proc_ticks_gray;S_proc_ticks_gray_hdmi<=S_proc_ticks_gray_meta;end
+    assign S_proc_ticks_hdmi=gray_to_bin(S_proc_ticks_gray_hdmi);
 
     wire        	S_100m_clk;
     wire        	S_24m_clk;
@@ -143,7 +184,9 @@ module design_top_wrapper (
     
     wire        S_video_out_rd_busy;
     wire        S_video_in_wr_busy; 
-    wire[1:0]   S_video_out_rp;     
+    wire[1:0]   S_video_out_rp;
+    wire[127:0] S_frame_stamps;
+    wire[31:0]  S_video_frame_stamp;
 
     wire        S_ddr_user_wr_en;       
     wire        S_ddr_user_rd_en;       
@@ -217,6 +260,9 @@ module design_top_wrapper (
     wire        S_servo_red_sorting;
     wire        S_servo_green_sorting;
     wire        S_servo_blue_sorting;
+    wire[1:0]   S_servo_red_state;
+    wire[1:0]   S_servo_green_state;
+    wire[1:0]   S_servo_blue_state;
     wire[31:0]  S_servo_red_sort_count;
     wire[31:0]  S_servo_green_sort_count;
     wire[31:0]  S_servo_blue_sort_count;
@@ -684,6 +730,7 @@ isp_top u_isp_top (
         .I_camera_frame_start ( S_ISP_O_tuser  ),
         .I_camera_valid       ( S_ISP_O_tvalid ),
         .I_camera_data        ( S_ISP_O_tdata  ),
+        .I_camera_frame_stamp ( S_proc_stamp_csi ),
         .I_mipi_rx_error      ( 1'b0			      ),
 
         .I_ddr_clk            ( S_ddr_clk             ),
@@ -691,6 +738,7 @@ isp_top u_isp_top (
         .I_video_out_rd_busy  ( S_video_out_rd_busy   ),
         .O_video_in_wr_busy   ( S_video_in_wr_busy    ),
         .O_video_out_rp       ( S_video_out_rp        ),
+        .O_frame_stamps       ( S_frame_stamps        ),
 
         .O_ddr_user_wr_en     ( S_vi_ddr_wr_en        ),
         .O_ddr_user_addr      ( S_vi_ddr_wr_addr      ),
@@ -719,6 +767,8 @@ isp_top u_isp_top (
         .O_video_out_rd_busy ( S_video_out_rd_busy  ),
         .I_video_in_wr_busy  ( S_video_in_wr_busy   ),
         .I_video_out_rp      ( S_video_out_rp       ),
+        .I_frame_stamps      ( S_frame_stamps       ),
+        .O_frame_stamp       ( S_video_frame_stamp  ),
  
         .O_ddr_user_rd_en    ( S_vo_ddr_rd_en       ),
         .O_ddr_user_addr     ( S_vo_ddr_rd_addr     ),
@@ -750,6 +800,8 @@ isp_top u_isp_top (
         .I_mode(S_mode_request),.I_algorithm(S_algorithm_request),
         .I_invert(S_invert_request),.I_scharr(S_scharr_request),.I_edge_binary(S_edge_binary_request),
         .I_wb(S_wb_display),
+        .I_capture_stamp(S_video_frame_stamp),.I_proc_ticks(S_proc_ticks_hdmi),
+        .I_servo_red_state(S_servo_red_state),.I_servo_green_state(S_servo_green_state),.I_servo_blue_state(S_servo_blue_state),
         .I_ae_state(S_ae_status[34:32]),.I_exposure(S_ae_status[31:16]),.I_gain(S_ae_status[15:0]),.I_ae_fault(S_ae_status[35]),
         .O_alarm(S_vision_alarm),.O_ae_fg_valid(S_ae_fg_valid),.O_ae_target_valid(S_ae_target_valid),.O_ae_roi_valid(S_ae_roi_valid),
         .O_rd_req       ( ),
@@ -789,7 +841,8 @@ isp_top u_isp_top (
         .I_blue_count   ( S_vision_blue_count ),
         .O_pulse_cycles ( S_servo_red_pulse_cycles ),
         .O_sorting      ( S_servo_red_sorting ),
-        .O_sort_count   ( S_servo_red_sort_count )
+        .O_sort_count   ( S_servo_red_sort_count ),
+        .O_state        ( S_servo_red_state )
     );
 
     vision_sorter #(
@@ -810,7 +863,8 @@ isp_top u_isp_top (
         .I_blue_count   ( S_vision_blue_count ),
         .O_pulse_cycles ( S_servo_green_pulse_cycles ),
         .O_sorting      ( S_servo_green_sorting ),
-        .O_sort_count   ( S_servo_green_sort_count )
+        .O_sort_count   ( S_servo_green_sort_count ),
+        .O_state        ( S_servo_green_state )
     );
 
     vision_sorter #(
@@ -831,7 +885,8 @@ isp_top u_isp_top (
         .I_blue_count   ( S_vision_blue_count ),
         .O_pulse_cycles ( S_servo_blue_pulse_cycles ),
         .O_sorting      ( S_servo_blue_sorting ),
-        .O_sort_count   ( S_servo_blue_sort_count )
+        .O_sort_count   ( S_servo_blue_sort_count ),
+        .O_state        ( S_servo_blue_state )
     );
 
     servo_controller #(

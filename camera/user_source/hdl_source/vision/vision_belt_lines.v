@@ -22,9 +22,33 @@ module vision_belt_lines #(
  reg signed [15:0] top_origin,top_slope;
  reg top_good;
  reg signed [15:0] pending_top,pending_bottom,pending_ts,pending_bs;
- wire coherent=confirm==0 || (abs_i(top_origin-pending_top)<=8 && abs_i(fit_origin-pending_bottom)<=8 &&
-   abs_i(top_slope-pending_ts)<=256 && abs_i(fit_slope-pending_bs)<=256);
- integer i,dy,diff,point,score,step_delta,next_hits;
+ // In the shared /3 path, |quotient|<=5592405, |fit_slope|<=699050,
+ // and |(best_base-quotient)>>>8|<=54614. Keep generic-raster widths.
+ localparam integer FIT_SLOPE_W=(STEP==192 && FIRST==128 && COORD_W<=16)?21:32;
+ localparam integer FIT_ORIGIN_W=(STEP==192 && FIRST==128 && COORD_W<=16)?17:32;
+ localparam integer SLOPE_DIFF_W=FIT_SLOPE_W==32?32:FIT_SLOPE_W+1;
+ localparam integer ORIGIN_DIFF_W=FIT_ORIGIN_W==32?32:FIT_ORIGIN_W+1;
+ reg signed [FIT_ORIGIN_W-1:0] fit_origin;
+ reg signed [FIT_SLOPE_W-1:0] fit_slope;
+ wire signed [ORIGIN_DIFF_W-1:0] fit_origin_delta=$signed(fit_origin)-$signed(pending_bottom);
+ wire signed [SLOPE_DIFF_W-1:0] fit_slope_delta=$signed(fit_slope)-$signed(pending_bs);
+ wire signed [SLOPE_DIFF_W-1:0] pair_slope_delta=$signed(fit_slope)-$signed(top_slope);
+ wire signed [16:0] origin_delta=$signed({top_origin[15],top_origin})-$signed({pending_top[15],pending_top});
+ wire signed [16:0] slope_delta=$signed({top_slope[15],top_slope})-$signed({pending_ts[15],pending_ts});
+ wire coherent=confirm==0 || (abs17(origin_delta)<=17'd8 && abs_origin(fit_origin_delta)<=8 &&
+   abs17(slope_delta)<=17'd256 && abs_slope(fit_slope_delta)<=256);
+ integer i,dy,step_delta;
+ reg signed [8:0] diff;
+ // A signed 24-bit prediction_sum shifted right by eight always fits 16 bits.
+ reg signed [15:0] pred;
+ wire [COORD_W-1:0] point=side ? bottom_y[j]:top_y[j];
+ wire [7:0] score=side ? bottom_score[j]:top_score[j];
+ localparam integer ERROR_W=COORD_W+2>17 ? COORD_W+2:17;
+ wire signed [ERROR_W-1:0] point_extended=$signed({1'b0,point});
+ wire signed [ERROR_W-1:0] pred_extended=pred;
+ wire signed [ERROR_W-1:0] point_error=point_extended-pred_extended;
+ wire [ERROR_W-1:0] point_distance=point_error[ERROR_W-1] ? -point_error:point_error;
+ wire [3:0] next_hits={1'b0,hits}+((score>=GRAD_MIN && point_distance<=FIT_TOL)?4'd1:4'd0);
  // Share the state-6/state-7 product without changing either state's timing.
  wire [2:0] slope_index=state==6 ? a:j;
  wire signed [23:0] slope_index_product=slope_step*$signed({1'b0,slope_index});
@@ -54,33 +78,40 @@ module vision_belt_lines #(
    assign shared_fit_slope=(best_slope*16)/STEP;
    assign shared_fit_offset=(best_slope*FIRST)/STEP;
  end endgenerate
- reg signed [23:0] pred;
- reg signed [31:0] fit_origin,fit_slope;
  reg pair_good;
  function integer abs_i;
  input integer v; begin abs_i=v<0 ? -v:v; end endfunction
+ function [16:0] abs17;
+ input signed [16:0] v; begin abs17=v[16] ? -v:v; end endfunction
+ function [23:0] abs24;
+ input signed [23:0] v; begin abs24=v[23] ? -v:v; end endfunction
+ function signed [ORIGIN_DIFF_W-1:0] abs_origin;
+ input signed [ORIGIN_DIFF_W-1:0] v; begin abs_origin=v<0 ? -v:v; end endfunction
+ function signed [SLOPE_DIFF_W-1:0] abs_slope;
+ input signed [SLOPE_DIFF_W-1:0] v; begin abs_slope=v<0 ? -v:v; end endfunction
  // Symmetric deadband avoids one-pixel flicker and negative rounding drift.
  // Limit each accepted update so reacquisition cannot jump across the image.
  function signed [15:0] smooth;
  input signed [15:0] old_value,new_value;
  input integer deadband,max_step;
- integer delta,step;
+ // Difference of two signed 16-bit values is in [-65535,65535].
+ // Magnitude+2 is at most 65537, so all intermediate values fit 17 bits.
+ reg signed [16:0] delta;
+ reg [16:0] magnitude,step;
  begin
-  delta=$signed(new_value)-$signed(old_value);
-  step=(abs_i(delta)+2)/4;
+  delta=$signed({new_value[15],new_value})-$signed({old_value[15],old_value});
+  magnitude=abs17(delta);
+  step=(magnitude+17'd2)>>2;
   if(step>max_step) step=max_step;
-  if(abs_i(delta)<=deadband) smooth=old_value;
+  if(magnitude<=deadband) smooth=old_value;
   else smooth=delta<0 ? old_value-step : old_value+step;
  end endfunction
  always @* begin
-  point=side ? bottom_y[j]:top_y[j];
-  score=side ? bottom_score[j]:top_score[j];
-  next_hits=hits+((score>=GRAD_MIN && abs_i(point-pred)<=FIT_TOL)?1:0);
   pair_good=top_good && best_hits>=3 && fit_origin>top_origin+IMG_H/6 &&
     fit_origin<IMG_H && top_origin>=0 &&
     top_origin+(top_slope*IMG_W)/4096>=0 &&
     fit_origin+(fit_slope*IMG_W)/4096<IMG_H &&
-    abs_i(fit_slope-top_slope)<=512;
+    abs_slope(pair_slope_delta)<=512;
  end
  always @(posedge I_clk or negedge I_rst_n) begin
   if(!I_rst_n) begin
@@ -134,7 +165,7 @@ module vision_belt_lines #(
     2:begin
      hits<=next_hits;
      if(j==4) begin
-      if(next_hits>best_hits || (next_hits==best_hits && abs_i(slope_step)<abs_i(best_slope))) begin
+      if(next_hits>best_hits || (next_hits==best_hits && abs24(slope_step)<abs24(best_slope))) begin
        best_hits<=next_hits;best_slope<=slope_step;best_base<=base_q8;
       end
       state<=3;

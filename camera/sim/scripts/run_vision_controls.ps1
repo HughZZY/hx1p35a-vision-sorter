@@ -10,7 +10,7 @@ try {
     if($LASTEXITCODE -ne 0){throw 'controls compile failed'}
     foreach($testName in @('tb_vision_controls','tb_vision_auto_threshold','tb_vision_auto_threshold_fullframe')) {
         $testLog=$testName+'.log'
-        & (Join-Path $ModelSimBin 'vsim.exe') -c -novopt -lib controls_work $testName -l $testLog -do 'run -all; quit -f'
+        & (Join-Path $ModelSimBin 'vsim.exe') -c -lib controls_work $testName -l $testLog -do 'run -all; quit -f'
         if($LASTEXITCODE -ne 0){throw ($testName+' process failed')}
         $testText=Get-Content -LiteralPath $testLog -Raw
         if($testText -match '(?m)^# FAIL|\*\* Error|\*\* Fatal' -or $testText -notmatch 'PASS vision_'){throw ($testName+' checks failed')}

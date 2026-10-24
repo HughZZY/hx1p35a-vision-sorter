@@ -7,7 +7,7 @@ module tb_color_capture #(parameter EXPECT_RECT=1, EXPECT_COLOR=3,
  integer xx,yy,f,k,fd,cycles=0,measured=0,old_latency=0,changes=0,seen_shapes=0;
  vision_pipeline #(.H_TOTAL(1650),.COLOR_ONLY(1)) dut(
  .I_clk(clk),.I_rst_n(rst),.I_de(de),.I_frame_start(fs),.I_frame_end(fe),.I_x(x),.I_y(y),.I_rgb(rgb),
- .I_mode(3'd1),.I_algorithm(2'd1),.I_invert(1'b0),.I_scharr(1'b0),.I_edge_binary(1'b0),
+ .I_mode(3'd1),.I_algorithm(2'd1),.I_invert(1'b0),.I_scharr(1'b0),
  .I_ae_state(3'd2),.I_exposure(16'd1551),.I_gain(16'd80),.I_ae_fault(1'b0),
  .O_de(ode),.O_x(ox),.O_y(oy),.O_rgb(out));
  always @(posedge clk) if(rst)begin

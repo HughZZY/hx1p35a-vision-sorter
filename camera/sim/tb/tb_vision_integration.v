@@ -5,10 +5,15 @@ module tb_vision_integration;
  reg clk=0,rst=0,de=0,fs=0,last=0,hs=0,vs=0;
  reg [23:0] rgb=0;reg [2:0] mode=0;reg [1:0] alg=2;
  reg inv=0,scharr=1,contour=1;
+ reg [31:0] proc_ticks=0,capture_stamp=0;
  wire ode,ofs,olast,ofe,ohs,ovs,rd;wire [23:0] pix;
  integer i,j,f,x,y,rf,rx,ry,v,gray,errors=0,count=0,background_count=0;
  reg expected_de;reg [23:0] original,expected;
  always #5 clk=~clk;
+ always @(posedge clk) begin
+  proc_ticks<=proc_ticks+1'b1;
+  if(fs) capture_stamp<=proc_ticks;
+ end
  function [2:0] frame_mode;input integer n;begin
   case(n) 0:frame_mode=0;1:frame_mode=1;2:frame_mode=2;
    3,4,5:frame_mode=3;6,7:frame_mode=4;default:frame_mode=0;endcase
@@ -21,6 +26,8 @@ module tb_vision_integration;
   .I_hsync(hs),.I_vsync(vs),.I_rgb(rgb),.I_mode(mode),.I_algorithm(alg),.I_invert(inv),.I_scharr(scharr),.I_edge_binary(contour),
   .I_ae_state(3'd2),.I_exposure(16'd2244),.I_gain(16'd80),.I_ae_fault(1'b0),
   .I_wb({24'd0,10'd256,10'd256}),
+  .I_capture_stamp(capture_stamp),.I_proc_ticks(proc_ticks),
+  .I_servo_red_state(2'd0),.I_servo_green_state(2'd0),.I_servo_blue_state(2'd0),
   .O_rd_req(rd),.O_de(ode),.O_frame_start(ofs),.O_line_end(olast),.O_frame_end(ofe),
   .O_hsync(ohs),.O_vsync(ovs),.O_rgb(pix),.O_area(),.O_count(),.O_red_count(),.O_green_count(),.O_blue_count(),
   .O_track_present(),.O_alarm(),.O_ae_fg_valid(),.O_ae_target_valid(),.O_ae_roi_valid());
@@ -65,7 +72,12 @@ module tb_vision_integration;
     end
    end
   end
+  if(!dut.u_pipeline.proc_latency_valid || dut.u_pipeline.proc_latency_ticks==0)
+   $fatal(1,"LAT latency was not published from capture timestamp");
+  if(dut.u_pipeline.latency_ms_x100 !==
+     (({1'b0,dut.u_pipeline.proc_latency_ticks}+33'd250)/33'd500))
+   $fatal(1,"LAT millisecond rounding disagrees with the 50 MHz tick count");
   if(errors||count!=NF*W*H)$fatal(1,"INTEGRATION FAIL errors=%0d pixels=%0d",errors,count);
-  $display("INTEGRATION PASS pixels=%0d background=%0d latency=%0d modes=5 midframe_changes=YES",count,background_count,L);$finish;
+  $display("INTEGRATION PASS pixels=%0d background=%0d latency=%0d proc_ticks=%0d modes=5 midframe_changes=YES",count,background_count,L,dut.u_pipeline.proc_latency_ticks);$finish;
  end
 endmodule

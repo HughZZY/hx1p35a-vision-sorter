@@ -18,7 +18,10 @@ module tb_vision_snapshot_cdc;
  function [WIDTH-1:0] payload;
   input [11:0] value;
   reg [7:0] extra;
-  begin extra=value[7:0]^8'ha6;payload={extra,value,~value,value^12'h59a};end
+  begin
+   extra=value[7:0]^8'ha6;payload={extra,value,~value,value^12'h59a};
+   if(WIDTH==46)payload={value[1:0],extra,value,~value,value^12'h59a};
+  end
  endfunction
  // All three fields change continuously, including while a request is busy.
  always @(posedge src_clk or negedge src_rst) begin

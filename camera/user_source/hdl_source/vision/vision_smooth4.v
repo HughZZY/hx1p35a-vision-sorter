@@ -11,7 +11,10 @@ module vision_smooth4 #(parameter integer IMG_W=1024, EDGE_RANGE=16)(
  reg valid_d,user_d,last_d,first_d,column_d;
  reg valid_m,user_m,last_m;
  reg [95:0] low_m,high_m,mean_m,raw_m;
- integer i,c,now_pixel,left_pixel,above_pixel,diagonal,sum,low_pixel,high_pixel;
+ integer i,c;
+ reg [7:0] now_pixel,left_pixel,above_pixel,diagonal,low_pixel,high_pixel;
+ reg [7:0] low_pair0,low_pair1,high_pair0,high_pair1;
+ reg [9:0] sum;
  always @(posedge I_clk)if(I_valid)begin
   previous_d<=line_memory[access];line_memory[access]<=I_data;
  end
@@ -41,13 +44,13 @@ module vision_smooth4 #(parameter integer IMG_W=1024, EDGE_RANGE=16)(
      left_pixel=i==3 ? (column_d?now_pixel:left_current[c*8+:8]):current_d[(i+1)*24+c*8+:8];
      above_pixel=first_d?now_pixel:previous_d[i*24+c*8+:8];
      diagonal=first_d?left_pixel:(i==3 ? (column_d?above_pixel:left_previous[c*8+:8]):previous_d[(i+1)*24+c*8+:8]);
-     sum=now_pixel+left_pixel+above_pixel+diagonal+2;
-     low_pixel=now_pixel<left_pixel?now_pixel:left_pixel;
-     if(above_pixel<low_pixel)low_pixel=above_pixel;
-     if(diagonal<low_pixel)low_pixel=diagonal;
-     high_pixel=now_pixel>left_pixel?now_pixel:left_pixel;
-     if(above_pixel>high_pixel)high_pixel=above_pixel;
-     if(diagonal>high_pixel)high_pixel=diagonal;
+     sum={2'b0,now_pixel}+{2'b0,left_pixel}+{2'b0,above_pixel}+{2'b0,diagonal}+10'd2;
+     low_pair0=now_pixel<left_pixel?now_pixel:left_pixel;
+     low_pair1=above_pixel<diagonal?above_pixel:diagonal;
+     low_pixel=low_pair0<low_pair1?low_pair0:low_pair1;
+     high_pair0=now_pixel>left_pixel?now_pixel:left_pixel;
+     high_pair1=above_pixel>diagonal?above_pixel:diagonal;
+     high_pixel=high_pair0>high_pair1?high_pair0:high_pair1;
      // Smooth low-amplitude noise, preserve high-contrast workpiece edges.
      low_m[i*24+c*8+:8]<=low_pixel;high_m[i*24+c*8+:8]<=high_pixel;
      raw_m[i*24+c*8+:8]<=now_pixel;mean_m[i*24+c*8+:8]<=sum>>2;

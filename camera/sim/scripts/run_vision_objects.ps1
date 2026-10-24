@@ -8,7 +8,7 @@ try {
     if($LASTEXITCODE -ne 0) { throw 'vision_objects compilation failed' }
     foreach($testName in @('tb_vision_objects','tb_vision_objects_fullframe')) {
         $testLog=$testName+'.log'
-        & (Join-Path $ModelSimBin 'vsim.exe') -c -novopt -lib objects_work $testName -l $testLog -do 'run -all; quit -f'
+        & (Join-Path $ModelSimBin 'vsim.exe') -c -lib objects_work $testName -l $testLog -do 'run -all; quit -f'
         if($LASTEXITCODE -ne 0) { throw ($testName+' simulation process failed') }
         $testText=Get-Content -LiteralPath $testLog -Raw
         if($testText -match '(?m)^# FAIL|\*\* Error|\*\* Fatal' -or $testText -notmatch 'PASS vision_objects') { throw ($testName+' checks failed; see '+$testLog) }
