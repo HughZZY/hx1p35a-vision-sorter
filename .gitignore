@@ -1,36 +1,33 @@
-# Python
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.venv/
-venv/
-
-# ModelSim / Questa
-work/
-work_*/
-transcript
-vsim.wlf
-*.vstf
-wlf/
-*.db
-
-# Large media: real-shot footage and rendered result videos.
-# GitHub rejects any single file over 100 MB, and these clips are
-# 100-270 MB each. Keep them local (or move them to Git LFS / a release).
-Data/videos/
-Results/**/*.mp4
-
 # TangDynasty
-.td_cache/
+/build/
+*_Runs/
 *_fundb/
+.td_cache/
+.lock.f
 *.prj.tmp
+*.bit
+*.bmk
+*.bid
+*.db
+*.qor
+*.rpt
+*.log
+*.logw
+/td_project/*.json
+/td_project/*.cmds
 
-# Editors / OS
+# Local simulation and captures
+work/
+transcript
+modelsim.ini
+*.wlf
+*.vcd
+*.mp4
+
+# Editors and local settings
 .vscode/
 .idea/
 Thumbs.db
 Desktop.ini
-
-# Local secrets
 .env
 *.local

@@ -1,6 +1,0 @@
-{
-  "Time": "2026-10-01T20:32:02.1594748+08:00",
-  "PID": 49524,
-  "CommandLine": "\"D:\\FPGA\\Anlogic\\TD6.2.1\\bin\\hwserver.exe\" -r -s 5555 -f 1 -V 0x0403 -p 0x6042 -I 123456789 -c A",
-  "Action": "Stopped this task-owned host helper after SRAM masked verification; no FPGA reset or Flash command issued"
-}

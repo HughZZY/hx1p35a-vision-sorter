@@ -1,4 +1,0 @@
-connect_cable -host_name 127.0.0.1:5555
-eram_operate -chip ph1_35p -check_status
-read_device_id -host_name 127.0.0.1:5555
-exit

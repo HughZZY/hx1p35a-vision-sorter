@@ -1,4 +1,0 @@
-open_project D:/FPGA/Project/camera/td_project/camera.al -update
-reset_runs syn_1 -prev_step -f
-reset_runs phy_1 -prev_step -f
-exit

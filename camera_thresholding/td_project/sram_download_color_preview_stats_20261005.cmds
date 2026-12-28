@@ -1,6 +1,0 @@
-connect_cable -host_name 127.0.0.1:5555
-connect_cable -current
-read_device_id -host_name 127.0.0.1:5555
-download -mode jtag -bit D:/FPGA/Project/camera_hdmi_1280x720/td_project/camera_color_preview_stats_20261005.bit
-download -mode x_rdbk -bit D:/FPGA/Project/camera_hdmi_1280x720/td_project/camera_color_preview_stats_20261005.bit
-exit

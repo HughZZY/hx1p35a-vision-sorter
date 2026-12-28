@@ -1,4 +1,0 @@
-open_project "D:/FPGA/Project/camera/td_project/camera.al" -update
-launch_runs syn_1 -step read_design -jobs 1
-wait_run syn_1
-exit

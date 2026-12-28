@@ -1,9 +1,0 @@
-{
-  "Bitstream": "D:\\FPGA\\Project\\camera_hdmi_1280x720\\build\\integrated_20261009_125827_952_9f7a43\\camera_integrated.bit",
-  "BitstreamSHA256": "82B9F2EB391A2B385B6DB89A83400D2BECDFD23E948327FAC6D6043307A66F29",
-  "MaskSHA256": "F14BA1F1BABCC27E493D7DB4A147178F34776B2A210CB9955BD511CE2084F456",
-  "ExitCode": 0,
-  "LogChecksPassed": true,
-  "RequiresReadbackCompletionReview": true,
-  "Operation": "volatile SRAM only"
-}

@@ -1,2 +1,0 @@
-SWNS: -49.069ns, STNS: -843.584ns.
-HWNS: 0.114ns, HTNS: 0.000ns.

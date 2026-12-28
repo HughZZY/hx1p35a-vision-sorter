@@ -1,6 +1,0 @@
-open_project D:/FPGA/Project/camera/td_project/camera.al -update
-load_run_param -run syn_1_old_20260922
-read_adc D:/FPGA/Project/camera/user_source/constraints_source/pin.adc
-read_sdc D:/FPGA/Project/camera/td_project/camera.sdc
-report_design
-exit

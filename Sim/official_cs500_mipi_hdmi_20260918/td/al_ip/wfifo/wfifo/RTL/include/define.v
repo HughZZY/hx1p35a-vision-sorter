@@ -1,1 +1,0 @@
-`define BRAM_AUTO_b841486f440b

@@ -1,3 +1,0 @@
-bit_to_vec -m x_rdbk -bit {D:/FPGA/Project/camera/build/integrated_20261001_194119_606_7e81df/camera_integrated.bit} -vec {C:/Users/zzy/AppData/Local/Temp/codex_edge_stream_20261001/verify_default.vec}
-bit_to_vec -m x_rdbk -bit {D:/FPGA/Project/camera/build/integrated_20261001_194119_606_7e81df/camera_integrated.bit} -force_dram_mask -vec {C:/Users/zzy/AppData/Local/Temp/codex_edge_stream_20261001/verify_dram_mask.vec}
-exit

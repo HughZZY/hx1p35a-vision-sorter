@@ -1,5 +1,0 @@
-== gray ==
-  gray: len=768  max_abs_diff=0  mismatched_pixels=0/768  (0.00%)
-== sobel ==
-  sobel: internal region=768  fixed_offset=(dx=-3,dy=-1)  mismatched=67  (8.72%)  MISMATCH
-    （零填充边界或固定流水坐标仍有差异）
